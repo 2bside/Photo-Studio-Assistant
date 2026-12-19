@@ -34,3 +34,10 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Preset personali per Color Studio, Beauty Studio ed Export con salvataggio locale, caricamento e rimozione confermata.
 - Test automatici di validazione, duplicati, persistenza simulata ed errori di scrittura superati.
 - Restano da verificare la persistenza nel pannello UXP installato e la sua interfaccia. Prossima fase consigliata: flussi di forma guidati su copie, con verifica dei comandi Photoshop disponibili.
+
+## Avanzamento 0.8.0
+
+- Shape Studio prepara copie avanzate per Marionetta e Fluidifica.
+- Allungamento locale su rettangolo con sfumatura, allineamento e scala verticale regolabile.
+- Test sintetico Photoshop 2027 a 8 bit riuscito per preparazione avanzata, dimensioni e posizione del livello.
+- Restano da verificare qualità su fotografie reali, comandi manuali e interfaccia del pannello. Prossime attività consigliate sono effetti e gestione batch avanzata.

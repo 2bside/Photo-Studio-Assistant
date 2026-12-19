@@ -20,9 +20,9 @@ const catalog = [
   ["Pelle e beauty","Smalto","Prepara il colore sulle unghie selezionate.","masked","Seleziona le unghie, crea la regolazione e rifinisci i bordi sulla maschera."],
   ["Pelle e beauty","Occhi e trucco","Regola colore sulle aree scelte.","masked","Seleziona iride o zona del trucco. Modifica tonalità e saturazione con moderazione."],
   ["Pelle e beauty","Denti","Prepara una correzione della dominante sui denti.","teeth","Seleziona solo i denti e controlla la maschera della regolazione."],
-  ["Forma e pulizia","Alterazione marionetta","Riposiziona parti della figura con perni.","guide","Duplica il livello, converti in oggetto avanzato e scegli Modifica > Alterazione marionetta. Posiziona i perni e trascinali con cautela."],
-  ["Forma e pulizia","Allungamento gambe","Prepara una trasformazione controllata della figura.","guide","Duplica il livello. Seleziona l’area delle gambe, proteggi lo sfondo con una maschera e usa Trasformazione libera o Alterazione marionetta. Controlla proporzioni e bordi."],
-  ["Forma e pulizia","Fluidifica","Correggi localmente la forma su una copia.","guide","Converti una copia in oggetto avanzato. Apri Filtro > Fluidifica, usa una pressione bassa e confronta con l’originale."],
+  ["Forma e pulizia","Alterazione marionetta","Riposiziona parti della figura con perni.","shape","Duplica il livello, converti in oggetto avanzato e scegli Modifica > Alterazione marionetta. Posiziona i perni e trascinali con cautela."],
+  ["Forma e pulizia","Allungamento gambe","Prepara una trasformazione controllata della figura.","shape","Duplica il livello. Seleziona l’area delle gambe, proteggi lo sfondo con una maschera e usa Trasformazione libera o Alterazione marionetta. Controlla proporzioni e bordi."],
+  ["Forma e pulizia","Fluidifica","Correggi localmente la forma su una copia.","shape","Converti una copia in oggetto avanzato. Apri Filtro > Fluidifica, usa una pressione bassa e confronta con l’originale."],
   ["Forma e pulizia","Rimuovi","Prepara un livello di pulizia.","layer","Seleziona Rimuovi e attiva Campiona tutti i livelli se disponibile. Verifica la modalità AI nelle opzioni."],
   ["Forma e pulizia","Correttivo e clone","Prepara un livello vuoto per la pulizia.","layer","Scegli Pennello correttivo o Timbro clone e campiona i livelli sottostanti. Per Toppa usa una copia raster."],
   ["Forma e pulizia","Prospettiva","Guida la correzione delle linee.","guide","Su una copia usa Modifica > Alterazione prospettica. Per clonare su piani usa Filtro > Fuoco prospettico."],
@@ -596,7 +596,97 @@ function renderBeautyStudio(v,tool,back){
   }
   redraw();
 }
+// Shape operations create a separate document and an editable composite layer.
+function shapeBox(bounds,width,height,percent,feather){
+  if(!bounds)throw Error("Seleziona prima la zona delle gambe con il lazo.");
+  const b={left:Math.max(0,Math.floor(bounds.left)),top:Math.max(0,Math.floor(bounds.top)),
+    right:Math.min(width,Math.ceil(bounds.right)),bottom:Math.min(height,Math.ceil(bounds.bottom))};
+  const w=b.right-b.left,h=b.bottom-b.top;
+  if(w<16||h<32)throw Error("La selezione deve essere più ampia.");
+  const amount=Number(percent),soft=Number(feather);
+  if(!Number.isFinite(amount)||amount<1||amount>15||!Number.isFinite(soft)||soft<0||soft>100)
+    throw Error("Valori di trasformazione non validi.");
+  return {bounds:b,scale:100+amount,feather:Math.min(soft,Math.floor(Math.min(w,h)/4))};
+}
+async function shapeCopy(kind,percent,feather,trace){
+  const source=doc();
+  if(source.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB.");
+  const plan=kind==="Allungamento gambe"?shapeBox(source.selection.bounds,source.width,source.height,percent,feather):null;
+  if(!["Allungamento gambe","Alterazione marionetta","Fluidifica"].includes(kind))throw Error("Strumento forma non valido.");
+  return modal("Copia forma · "+kind,async()=>{
+    let copy;
+    try{
+      copy=await source.duplicate("PS Forma · "+source.title,false);
+      if(!copy||copy.id===source.id||app.activeDocument.id!==copy.id)throw Error("Copia non attiva.");
+      if(copy.selection.bounds)await copy.selection.deselect();
+      const top=copy.layers[0];
+      if(!top)throw Error("Documento senza livelli.");
+      await play([{_obj:"select",_target:[{_ref:"layer",_id:top.id}],makeVisible:false}]);
+      if(plan){
+        await copy.selection.selectRectangle(plan.bounds);
+        if(plan.feather)await copy.selection.feather(plan.feather);
+        if(!copy.selection.bounds)throw Error("La sfumatura ha annullato la selezione.");
+      }else await copy.selection.selectAll();
+      const selected=copy.selection.bounds;
+      if(trace&&selected)trace.push("Selezione "+JSON.stringify({left:selected.left,top:selected.top,right:selected.right,bottom:selected.bottom}));
+      await top.copy(true);
+      await copy.selection.deselect();
+      await copy.paste();
+      const layer=copy.activeLayers[0];
+      if(!layer||layer.id===top.id)throw Error("Incolla non riuscito.");
+      layer.name="PS · "+kind;
+      if(trace){const b=layer.bounds;trace.push("Incolla "+JSON.stringify({left:b.left,top:b.top,right:b.right,bottom:b.bottom}))}
+      if(plan){
+        const b=layer.bounds;
+        const dx=selected.left-b.left,dy=selected.top-b.top;
+        if(dx||dy)await layer.translate(dx,dy);
+        await layer.scale(100,plan.scale,constants.AnchorPosition.TOPLEFT);
+      }else{
+        await play([{_obj:"newPlacedLayer"}]);
+        if(copy.activeLayers[0])copy.activeLayers[0].name="PS · "+kind;
+      }
+      return plan?"Copia creata. Controlla bordi, sfondo e proporzioni nel livello trasformato.":"Copia pronta. Usa "+kind+" sul livello avanzato selezionato.";
+    }catch(e){
+      throw Error(String(e.message||e)+(copy&&copy.id!==source.id?" · La copia parziale resta aperta per il controllo.":""));
+    }
+  });
+}
+function renderShapeStudio(v,t,back){
+  v.appendChild(button("← Strumenti",back,"back"));
+  section(v,t[1],"FORMA E PULIZIA");
+  v.appendChild(el("p","intro",t[2]));
+  const legs=t[1]==="Allungamento gambe";
+  const guide=el("div","guide");
+  guide.appendChild(el("div","eyebrow","PASSAGGI"));
+  const ol=el("ol");
+  (legs?[
+    "Con Selezione rettangolare delimita la zona da allungare. Includi margine attorno alle gambe.",
+    "Imposta la percentuale e la sfumatura, poi crea la copia.",
+    "Controlla bordi e sfondo. Ritocca la trasparenza del livello con una maschera se necessario."
+  ]:[
+    "Crea una copia di lavoro con il livello composito avanzato.",
+    t[1]==="Fluidifica"?"Apri Filtro > Fluidifica sul livello selezionato.":"Apri Modifica > Alterazione marionetta sul livello selezionato.",
+    "Applica piccoli interventi e confronta con il livello sottostante."
+  ]).forEach(x=>ol.appendChild(el("li","",x)));
+  guide.appendChild(ol);v.appendChild(guide);
+  const c=el("div","card");v.appendChild(c);
+  let percent=5,feather=20;
+  if(legs){
+    function range(label,min,max,value,change){
+      const l=el("label","range-label",label+" · "+value),i=el("input");
+      i.type="range";i.min=String(min);i.max=String(max);i.value=String(value);
+      i.oninput=()=>{change(Number(i.value));l.textContent=label+" · "+i.value};
+      c.appendChild(l);c.appendChild(i);
+    }
+    range("Allungamento %",1,15,percent,n=>percent=n);
+    range("Sfumatura px",0,100,feather,n=>feather=n);
+  }
+  c.appendChild(el("p","muted","La copia conserva i livelli originali. Il comando usa gli appunti di sistema per il livello composito."));
+  c.appendChild(button(legs?"Crea copia e allunga":"Prepara copia avanzata",()=>runSafe(()=>shapeCopy(t[1],percent,feather)),"primary"));
+  if(!legs)c.appendChild(el("p","muted",t[4]));
+}
 function renderTool(v,t){
+  if(t[3]==="shape"){renderShapeStudio(v,t,()=>{chosen=null;render()});return}
   if(["beauty","masked","teeth"].includes(t[3])){
     renderBeautyStudio(v,t,()=>{chosen=null;render()});return
   }

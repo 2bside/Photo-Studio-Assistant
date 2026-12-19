@@ -1,10 +1,10 @@
-# Photo Studio Assistant · 0.7.0
+# Photo Studio Assistant · 0.8.0
 
 Prima implementazione UXP per Photoshop desktop, in italiano. Il pannello è in `uxp/`. Il file `mockup.html` resta una simulazione indipendente del progetto grafico.
 
 ## Installazione sperimentale
 
-Il file `releases/PhotoStudioAssistant-0.7.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
+Il file `releases/PhotoStudioAssistant-0.8.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
 
 Il CCX è stato confezionato localmente come archivio con manifest alla radice. La struttura ZIP è stata verificata, l’installazione tramite Creative Cloud non è stata collaudata. Adobe raccomanda UXP Developer Tool per il confezionamento ufficiale. Il comando è **Package** dal menu del plugin.
 
@@ -124,3 +124,11 @@ Color Studio, Beauty Studio ed Export includono una sezione Preset personali. As
 L’archivio JSON è nella cartella dati del plugin UXP. Sono ammessi fino a 50 preset complessivi, con nomi univoci per categoria. La persistenza nel pannello Photoshop richiede collaudo sul dispositivo. L’anteprima HTML usa la memoria locale del browser.
 
 Verifiche locali con `node tests/presets.js`, `node tests/beauty.js`, `node tests/studio.js` e `node tests/smoke.js`.
+
+## Shape Studio · 0.8.0
+
+In Strumenti > Forma e pulizia apri Allungamento gambe. Delimita con una selezione rettangolare la zona da trasformare, imposta percentuale e sfumatura e crea la copia. Il livello composito viene allineato e scalato verticalmente. Controlla bordi, sfondo e proporzioni, poi rifinisci con una maschera se necessario. La tecnica può produrre sovrapposizioni visibili e non identifica automaticamente le gambe.
+
+Alterazione marionetta e Fluidifica preparano una copia con un livello composito avanzato. Apri il comando indicato nel menu Photoshop per completare l’intervento. Le operazioni usano gli appunti di sistema e possono sostituirne il contenuto.
+
+Test locali con `node tests/shape.js`. Il collaudo Photoshop su documento sintetico è descritto in `COLLAUDO-0.8.0.md`.

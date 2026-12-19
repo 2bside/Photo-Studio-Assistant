@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const s=fs.readFileSync(path.join(__dirname,"../uxp/index.js"),"utf8");
+const ctx=vm.createContext({});
+vm.runInContext(s.slice(s.indexOf("function shapeBox("),s.indexOf("async function shapeCopy(")),ctx);
+const run=x=>vm.runInContext(x,ctx);
+assert.equal(run('shapeBox({left:10,top:20,right:110,bottom:220},200,300,5,20).scale'),105);
+assert.equal(run('shapeBox({left:10,top:20,right:110,bottom:220},200,300,5,100).feather'),25);
+assert.equal(run('shapeBox({left:-10,top:-10,right:110,bottom:220},100,200,5,0).bounds.right'),100);
+assert.throws(()=>run('shapeBox(null,200,300,5,20)'));
+assert.throws(()=>run('shapeBox({left:0,top:0,right:10,bottom:20},200,300,5,20)'));
+assert.throws(()=>run('shapeBox({left:0,top:0,right:100,bottom:200},200,300,50,20)'));
+console.log("OK · limiti e geometria forma");
