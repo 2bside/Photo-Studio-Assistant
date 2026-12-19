@@ -1,0 +1,22 @@
+const {app,core,imaging}=require("photoshop");
+const r=[];const d=app.activeDocument;
+if(d.title!=="PSA raster collaudo")throw Error("Attivare soltanto la copia PSA raster collaudo.");
+try{
+ await core.executeAsModal(async()=>{
+  if(d.selection.bounds)await d.selection.deselect();
+  await d.selection.selectRectangle({left:400,top:400,right:600,bottom:600});
+ },{commandName:"Selezione su copia"});r.push("Selezione OK");
+}catch(e){r.push("Selezione "+e.message)}
+for(const size of [200,100]){
+ for(const type of ["pixels","selection"]){
+  let x;
+  try{
+   const opts={documentID:d.id,sourceBounds:{left:400,top:400,right:600,bottom:600}};
+   if(size!==200)opts.targetSize={width:size,height:size};
+   x=type==="pixels"?await imaging.getPixels({...opts,colorSpace:"RGB",componentSize:8}):await imaging.getSelection(opts);
+   const data=await x.imageData.getData({chunky:true});r.push(type+" "+size+" OK "+data.length);
+  }catch(e){r.push(type+" "+size+" "+String(e.message||e))}
+  finally{if(x)x.imageData.dispose()}
+ }
+}
+await core.showAlert(r.join("\n"));

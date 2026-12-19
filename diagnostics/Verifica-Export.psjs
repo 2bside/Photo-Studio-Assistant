@@ -1,0 +1,31 @@
+const {app,core,action,constants}=require("photoshop");
+const fs=require("uxp").storage.localFileSystem;
+const results=[];
+let test;
+try{
+  await core.executeAsModal(async()=>{
+    test=await app.createDocument({name:"PSA test export",width:800,height:1000,resolution:72,mode:"RGBColorMode",fill:"white"});
+  },{commandName:"Documento test export"});
+  const folder=await fs.getTemporaryFolder();
+  for(const ext of ["jpg","png","tif"]){
+    try{
+      await core.executeAsModal(async()=>{
+        const copy=await test.duplicate("PSA export test",true);
+        try{
+          await copy.resizeImage(400,500);
+          await copy.convertProfile("sRGB IEC61966-2.1",constants.Intent.RELATIVECOLORIMETRIC,true,true);
+          const file=await folder.createFile("psa-test-"+Date.now()+"."+ext,{overwrite:false});
+          if(ext==="jpg")await copy.saveAs.jpg(file,{quality:10,embedColorProfile:true},true);
+          else if(ext==="png")await copy.saveAs.png(file,{},true);
+          else{
+            const token=fs.createSessionToken(file);
+            const r=await action.batchPlay([{_obj:"save",_options:{dialogOptions:"silent"},as:{_obj:"TIFF",byteOrder:{_enum:"platform",_value:"IBMPC"},LZWCompression:true,layerCompression:{_enum:"encoding",_value:"zip"},layers:false,embedColorProfile:true},in:{_path:token,_kind:"local"},copy:true,lowerCase:true}],{});
+            if(r.some(x=>x._obj==="error"))throw Error(JSON.stringify(r));
+          }
+        }finally{await copy.closeWithoutSaving()}
+      },{commandName:"Test "+ext});
+      results.push("OK "+ext);
+    }catch(e){results.push("ERRORE "+ext+": "+String(e.message||e))}
+  }
+}catch(e){results.push("ERRORE: "+String(e.message||e))}
+await core.showAlert("Diagnostica export\n"+results.join("\n")+"\nFile di prova nella cartella temporanea UXP.");

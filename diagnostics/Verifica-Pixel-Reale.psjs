@@ -1,0 +1,14 @@
+const {app,core,imaging}=require("photoshop");
+const d=app.activeDocument;
+if(d.title!=="PSA raster collaudo")throw Error("Attivare soltanto la copia raster di collaudo.");
+const r=[],layer=d.activeLayers[0];
+for(const source of ["composito","livello"])for(const depth of [8,16])for(const scale of [false,true]){
+ let p;try{
+  const opts={documentID:d.id,colorSpace:"RGB",componentSize:depth,sourceBounds:{left:400,top:400,right:600,bottom:600}};
+  if(source==="livello")opts.layerID=layer.id;
+  if(scale)opts.targetSize={width:100,height:100};
+  p=await imaging.getPixels(opts);const a=await p.imageData.getData({chunky:true});
+  r.push(source+" "+depth+" "+scale+" OK "+a.length);
+ }catch(e){r.push(source+" "+depth+" "+scale+" "+e.message)}finally{if(p)p.imageData.dispose()}
+}
+await core.showAlert(r.join("\n"));

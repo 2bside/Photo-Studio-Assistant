@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const s=fs.readFileSync(path.join(__dirname,"../uxp/index.js"),"utf8");
+const ctx=vm.createContext({});
+vm.runInContext(s.slice(s.indexOf("const beautyLooks="),s.indexOf("async function sampleBeautyColor(")),ctx);
+const run=x=>vm.runInContext(x,ctx);
+const mask=x=>Array.from(run(x));
+assert.deepEqual(mask('colorDistanceMask(Uint8Array.from([180,90,70,40,110,180]),3,2,1,[[180,90,70]],8,35)'),[255,0]);
+assert.deepEqual(mask('colorDistanceMask(Uint8Array.from([180,90,70,40,110,180]),3,2,1,[[180,90,70],[40,110,180]],8,35)'),[255,255]);
+assert.deepEqual(mask('colorDistanceMask(Uint8Array.from([180,90,70,0,180,90,70,128]),4,2,1,[[180,90,70]],8,35)'),[0,128]);
+assert.throws(()=>run('colorDistanceMask(new Uint8Array(3),3,1,1,[],8,35)'));
+assert.equal(run('insideBox({left:2,top:2,right:3,bottom:3},{left:1,top:1,right:4,bottom:4})'),true);
+console.log("OK · selezioni Beauty, campioni multipli, trasparenza e limiti");

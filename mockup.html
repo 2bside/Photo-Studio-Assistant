@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo Studio Assistant — Prototipo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141518;color:#e8e9ed;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #80d9c1;outline-offset:2px}.top{height:55px;border-bottom:1px solid #34353a;display:flex;align-items:center;gap:14px;padding:0 24px;background:#202126}.ps{background:#071d35;color:#72baff;border:1px solid #286bb2;border-radius:6px;padding:3px 8px;font-size:20px;font-weight:700}.tag{margin-left:auto;color:#a6a8b2;font-size:11px;letter-spacing:1.4px}.layout{display:grid;grid-template-columns: minmax(0,1fr) 370px;min-height:calc(100vh - 55px)}.canvas{background:#25262b;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;gap:18px;min-width:0}.stage{width:min(100%,760px);box-shadow:0 12px 45px #10111488;position:relative}.stage svg{width:100%;display:block}.caption{font-size:12px;color:#a7a9b2;text-align:center}.compare{border:1px solid #474950;border-radius:8px;display:flex;padding:3px;gap:3px}.compare button{border:0;background:transparent;padding:5px 15px;border-radius:5px}.compare .active{background:#41434a}.panel{background:#222328;border-left:1px solid #383a40;display:flex;flex-direction:column;min-width:0}.brand{padding:21px 18px 15px;display:flex;align-items:center;gap:10px}.mark{width:35px;height:35px;border-radius:10px;background:#8de1c6;color:#10271f;display:grid;place-items:center;font-size:24px;font-weight:700}.brand strong{font-size:18px;letter-spacing:-.6px}.sub{color:#a5a8b3;font-size:11px}.search{margin:0 16px 14px;padding:9px 12px;border:1px solid #41434b;background:#191a1e;border-radius:8px;color:#fff;width:calc(100% - 32px)}.tabs{display:flex;gap:4px;padding:0 16px 12px;border-bottom:1px solid #383a40}.tabs button,.chip{background:#303138;border:1px solid #44464f;border-radius:7px;padding:6px 10px;font-size:12px}.tabs .active{color:#9ce7d1;background:#263d36;border-color:#427663}.content{padding:16px;flex:1}h2{font-size:19px;margin:0 0 3px;letter-spacing:-.4px}h3{font-size:13px;margin:0 0 6px}p{margin:0 0 10px}.muted{color:#aaadb8;font-size:12px}.card{border:1px solid #42444d;border-radius:10px;background:#292a30;padding:12px;margin:12px 0}.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:1.3px;color:#91d9c2;font-weight:700}.row{display:flex;align-items:center;justify-content:space-between;gap:8px}.info{border:1px solid #51535e;background:transparent;border-radius:50%;width:24px;height:24px;padding:0;color:#c5c7d0}.primary{background:#91dfc5;color:#14251e;border:0;border-radius:8px;padding:10px 12px;font-weight:700;width:100%}.secondary{background:#34353d;border:1px solid #4a4b55;border-radius:8px;padding:9px 12px}.section{border-bottom:1px solid #393a42;padding:10px 0}.section button{width:100%;display:flex;justify-content:space-between;align-items:center;background:transparent;border:0;text-align:left;padding:3px 0;font-weight:600}.section button span:last-child{color:#8fdbbe}.guide{background:#242f2b;border:1px solid #415d51;border-radius:8px;padding:10px;margin:12px 0}.steps{padding-left:20px;margin:7px 0;color:#ccd4d0;font-size:12px}.steps li{padding:3px 0}.control{margin:12px 0}.control label{display:flex;justify-content:space-between;font-size:12px}input[type=range]{width:100%;accent-color:#91dfc5}select{background:#1c1d22;border:1px solid #484a54;color:#eee;border-radius:6px;padding:7px;width:100%}.foot{padding:12px 16px;border-top:1px solid #383a40;color:#a7aab5;font-size:11px}.status{color:#91dfc5}.hidden{display:none!important}.catalog{display:grid;gap:5px}.catalog button{text-align:left;background:#2c2d34;border:1px solid #42444d;border-radius:7px;padding:9px}.note{font-size:11px;color:#b1b2bc;margin-top:8px}@media(max-width:740px){.layout{grid-template-columns:1fr}.canvas{padding:16px}.panel{border-left:0;border-top:1px solid #383a40}.top{padding:0 12px}.tag{font-size:9px}}
+</style>
+<div class="top"><div class="ps">Ps</div><b>Photoshop · anteprima di progetto</b><span class="tag">PROTOTIPO UI</span></div>
+<div class="layout">
+<main class="canvas">
+<div class="stage">
+<svg viewBox="0 0 650 690" xmlns="http://www.w3.org/2000/svg" aria-label="Illustrazione stilizzata di un ritratto di studio">
+<defs>
+<linearGradient id="bg" x2="1" y2="1"><stop stop-color="#42464e"/><stop offset=".55" stop-color="#777473"/><stop offset="1" stop-color="#35373e"/></linearGradient>
+<radialGradient id="skin" cx=".35" cy=".35" r=".75"><stop stop-color="#f0c4a8"/><stop offset=".48" stop-color="#d89e81"/><stop offset=".83" stop-color="#a86655"/><stop offset="1" stop-color="#76483e"/></radialGradient>
+<linearGradient id="hair" x2=".8" y2="1"><stop stop-color="#211719"/><stop offset=".3" stop-color="#543532"/><stop offset=".5" stop-color="#2b2023"/><stop offset=".8" stop-color="#6c4034"/><stop offset="1" stop-color="#241b21"/></linearGradient>
+<linearGradient id="cloth" x2="1" y2="1"><stop stop-color="#383039"/><stop offset=".5" stop-color="#14171f"/><stop offset="1" stop-color="#48404a"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#ffd9ad" stop-opacity=".22"/><stop offset="1" stop-color="#ffbc89" stop-opacity="0"/></radialGradient>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<rect width="650" height="690" fill="url(#bg)"/>
+<ellipse cx="327" cy="295" rx="265" ry="310" fill="url(#light)"/>
+<path d="M168 481 Q120 388 151 247 Q153 110 259 87 Q349 49 434 132 Q504 211 469 367 L502 539 159 547Z" fill="url(#hair)"/>
+<path d="M222 412 Q253 398 265 363 L269 320 365 318 374 379 Q389 407 432 425 L478 487 157 504Z" fill="url(#skin)"/>
+<path d="M205 189 Q240 119 327 127 Q414 130 423 220 L412 283 Q398 337 361 366 Q329 389 300 373 Q259 353 235 308 Q213 273 205 189Z" fill="url(#skin)"/>
+<path d="M194 239 Q175 149 247 103 Q327 59 399 114 Q439 143 434 222 Q405 205 378 151 Q350 185 286 193 Q247 204 224 254 L224 301 Q196 282 194 239Z" fill="url(#hair)"/>
+<g fill="none" stroke="#9d6652" opacity=".47" stroke-width="2">
+<path d="M200 205 Q205 123 310 105 Q367 99 401 143"/><path d="M203 220 Q225 142 336 119"/><path d="M214 225 Q248 163 352 132"/><path d="M395 146 Q445 198 435 307 Q422 400 465 468"/><path d="M409 167 Q461 240 446 333 Q444 399 478 491"/><path d="M188 224 Q158 334 195 454"/><path d="M179 243 Q151 344 180 418"/>
+</g>
+<path d="M248 228 Q269 214 294 226 M345 225 Q371 212 394 225" fill="none" stroke="#59382f" stroke-width="6" stroke-linecap="round"/>
+<path d="M247 243 Q268 229 293 244 Q270 255 247 243 M344 243 Q368 229 393 241 Q369 255 344 243" fill="#e1c4b5" stroke="#67463e" stroke-width="2"/>
+<ellipse cx="271" cy="242" rx="7" ry="8" fill="#535a53"/><ellipse cx="369" cy="241" rx="7" ry="8" fill="#535a53"/>
+<circle cx="271" cy="242" r="3" fill="#222"/><circle cx="369" cy="241" r="3" fill="#222"/><circle cx="269" cy="239" r="2" fill="#fff"/><circle cx="367" cy="238" r="2" fill="#fff"/>
+<path d="M318 241 Q313 272 304 286 Q317 294 330 286" fill="none" stroke="#a36a57" stroke-width="3" stroke-linecap="round"/>
+<path d="M284 314 Q300 307 313 310 Q324 305 345 313 Q324 334 303 327Z" fill="#a85d59"/><path d="M285 314 Q316 318 345 313" fill="none" stroke="#77433e" stroke-width="2"/>
+<path d="M226 407 Q251 432 305 457 Q354 470 390 407 Q456 421 491 470 Q526 536 547 690 H100 Q115 545 156 478 Q180 434 226 407Z" fill="url(#cloth)"/>
+<path d="M225 410 Q249 451 303 479 Q340 493 390 408" fill="none" stroke="#74616a" stroke-width="3"/>
+<rect width="650" height="690" filter="url(#grain)" opacity=".055" style="mix-blend-mode:soft-light"/>
+<rect id="grade" width="650" height="690" fill="#e6a16c" opacity=".07" pointer-events="none" style="mix-blend-mode:soft-light"/>
+</svg>
+</div>
+<div class="compare"><button id="before">Prima</button><button id="after" class="active">Dopo</button></div>
+<div class="caption">Ritratto illustrativo · confronto simulato</div>
+</main>
+<aside class="panel">
+<div class="brand"><div class="mark">◎</div><div><strong>Photo Studio Assistant</strong><div class="sub">Workspace fotografico · v0.1</div></div></div>
+<input class="search" id="search" placeholder="Cerca uno strumento…" aria-label="Cerca uno strumento">
+<div class="tabs"><button class="active" data-tab="guide">Guida</button><button data-tab="tools">Strumenti</button><button data-tab="export">Export</button></div>
+<div class="content" id="content"></div>
+<div class="foot"><span class="status">●</span> Prototipo interattivo · nessuna modifica a Photoshop</div>
+</aside>
+</div>
+<script>
+const groups=[
+['Studio & livelli','Livelli e maschere','Fusione e stili FX','Area di lavoro'],
+['Sviluppo & colore','Camera Raw','Bilanciamento bianco','Color grading','Vignettatura'],
+['Pelle & beauty','Analisi pelle','Dodge & Burn','Separazione frequenze','Capelli','Rossetto','Smalto','Occhi e trucco','Denti'],
+['Forma & pulizia','Alterazione marionetta','Allungamento gambe','Fluidifica','Rimuovi','Correttivo e clone','Prospettiva'],
+['Prodotto','Soggetto e sfondo','Ombra prodotto'],
+['Effetti creativi','Pioggia e polvere','Luce e flare','Fumo e bokeh'],
+['Dettaglio','Foto sfocate','Nitidezza e rumore'],
+['Funzioni Adobe','Neural Filters','Harmonize','Generative Fill','Upscale']];
+const descriptions={
+'Color grading':'Regola il carattere cromatico di ombre, mezzitoni e luci con livelli modificabili.',
+'Analisi pelle':'Esamina dominanti, riflessi e texture su una zona di pelle verificata da te.',
+'Allungamento gambe':'Prepara una copia per una trasformazione controllata della figura.',
+'Foto sfocate':'Valuta la nitidezza e prepara una correzione selettiva su copia.',
+'Rossetto':'Prepara una maschera delle labbra per regolare colore e finitura.',
+'Pioggia e polvere':'Prepara un livello effetti con risorse e opacità modificabili.',
+'Soggetto e sfondo':'Seleziona il soggetto e prepara un fondale modificabile.'};
+Object.assign(descriptions,{
+'Livelli e maschere':'Organizza gli interventi in gruppi e controlla la visibilità con maschere.',
+'Fusione e stili FX':'Scegli il metodo di fusione e prepara gli effetti del livello.',
+'Area di lavoro':'Segui i passaggi per salvare il layout dei pannelli in Photoshop.',
+'Camera Raw':'Apri il filtro Camera Raw su una copia compatibile per sviluppare la foto.',
+'Bilanciamento bianco':'Correggi le dominanti usando un riferimento neutro verificato.',
+'Vignettatura':'Regola luminosità e ampiezza della vignetta su un livello separato.',
+'Dodge & Burn':'Prepara livelli per schiarire e scurire selettivamente.',
+'Separazione frequenze':'Prepara livelli per lavorare separatamente su tono e texture.',
+'Capelli':'Seleziona i capelli e regola colore, riflessi e luminosità.',
+'Smalto':'Seleziona le unghie e regola colore e finitura.',
+'Occhi e trucco':'Seleziona le aree degli occhi per regolare luce e trucco.',
+'Denti':'Seleziona i denti per attenuare la dominante gialla.',
+'Alterazione marionetta':'Prepara una copia e posiziona i perni nella finestra di Photoshop.',
+'Fluidifica':'Apri Fluidifica su una copia e regola localmente la forma.',
+'Rimuovi':'Prepara un livello per eliminare elementi indesiderati.',
+'Correttivo e clone':'Prepara un livello di pulizia e verifica il campionamento.',
+'Prospettiva':'Prepara la trasformazione prospettica e controlla le linee.',
+'Ombra prodotto':'Prepara un’ombra separata da regolare per direzione e opacità.',
+'Luce e flare':'Scegli una risorsa luminosa e regola fusione e maschera.',
+'Fumo e bokeh':'Inserisci una risorsa autorizzata e regolane scala e opacità.',
+'Nitidezza e rumore':'Valuta il rumore al 100% e regola i filtri su una copia.',
+'Neural Filters':'Verifica disponibilità e apri il filtro nella finestra Adobe.',
+'Harmonize':'Verifica la disponibilità e guida l’integrazione di luce e colore.',
+'Generative Fill':'Prepara una selezione e verifica crediti e impostazioni prima di generare.',
+'Upscale':'Verifica le opzioni disponibili e confronta i dettagli della copia ingrandita.'
+});
+let tab='guide', tool='Color grading', step=0, amount=35, mode='Naturale', before=false, done=false;
+const content=document.querySelector('#content');
+function render(){
+if(tab==='tools'){content.innerHTML='<h2>Strumenti</h2><p class="muted">Scegli una funzione per aprire la guida.</p><div class="catalog">'+groups.map(g=>'<div class="section"><h3>'+g[0]+'</h3>'+g.slice(1).map(t=>'<button data-tool="'+t+'">'+t+' →</button>').join('')+'</div>').join('')+'</div>';return}
+if(tab==='export'){content.innerHTML='<div class="eyebrow">Output</div><h2>Batch Export Pro</h2><p class="muted">Configura una esportazione dimostrativa.</p><div class="card"><label>Formato<select><option>JPEG</option><option>PNG</option><option>TIFF</option></select></label><div class="control"><label>Larghezza (px)</label><input id="width" type="number" value="2048" min="1" style="width:100%"></div><label>Profilo<select><option>sRGB</option><option>Adobe RGB</option><option>ProPhoto RGB</option></select></label></div><div class="guide">Scegli formato, dimensioni e profilo. Nel plugin reale selezionerai la cartella di destinazione.</div><button class="primary" id="runExport">Simula esportazione</button><p id="exportStatus" class="note"></p>';document.querySelector('#runExport').onclick=()=>document.querySelector('#exportStatus').textContent='Simulazione completata. Nessun file esportato.';return}
+content.innerHTML='<div class="eyebrow">Strumento guidato</div><div class="row"><h2>'+tool+'</h2><button class="info" id="info" title="Informazioni">i</button></div><p class="muted">'+(descriptions[tool]||'Prepara un intervento su livelli separati e verifica il risultato con la guida.')+'</p><div id="infoBox" class="guide hidden">Modalità prevista · guidata. Verifica il documento e le selezioni prima di applicare. Le operazioni disponibili dipendono da Photoshop. Verifica le selezioni e conserva il livello originale.</div><div class="card"><div class="row"><h3>Impostazioni</h3><span class="eyebrow">Preset</span></div><select id="mode">'+['Naturale','Editoriale','Intenso'].map(x=>'<option '+(x===mode?'selected':'')+'>'+x+'</option>').join('')+'</select><div class="control"><label>Intensità <b id="val">'+amount+'%</b></label><input id="amount" type="range" min="0" max="100" value="'+amount+'"></div></div><div class="guide"><div class="eyebrow">Guida · '+Math.min(step+1,3)+' / 3</div><h3>'+['Verifica il documento','Controlla le impostazioni','Rivedi il risultato'][step]+'</h3><p class="muted">'+['Apri una foto e seleziona il livello da elaborare. Il pannello preparerà una copia o livelli modificabili.','Scegli il preset e regola l’intensità. Puoi cambiare i valori prima di applicare.','Confronta prima e dopo. Se necessario modifica i valori o riparti dalla guida.'][step]+'</p><button class="primary" id="next">'+['Continua','Simula applicazione','Ricomincia'][step]+'</button></div><div class="section"><button id="allTools">Tutti gli strumenti <span>→</span></button></div>';
+document.querySelector('#info').onclick=()=>document.querySelector('#infoBox').classList.toggle('hidden');
+document.querySelector('#amount').oninput=e=>{amount=+e.target.value;document.querySelector('#val').textContent=amount+'%';if(done)updateStage()};
+document.querySelector('#mode').onchange=e=>{mode=e.target.value;amount=({Naturale:35,Editoriale:55,Intenso:80})[mode];render();if(done)updateStage()};
+document.querySelector('#next').onclick=()=>{if(step===1){done=true;before=false;updateStage()}if(step===2){step=0;done=false;updateStage()}else step++;render()};
+document.querySelector('#allTools').onclick=()=>switchTab('tools');
+}
+function updateStage(){document.querySelector('#grade').setAttribute('opacity',before||!done?0:amount/260);document.querySelector('#before').classList.toggle('active',before);document.querySelector('#after').classList.toggle('active',!before)}
+function switchTab(t){tab=t;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));render()}
+document.addEventListener('click',e=>{let b=e.target.closest('[data-tab]');if(b)switchTab(b.dataset.tab);let t=e.target.closest('[data-tool]');if(t){tool=t.dataset.tool;step=0;done=false;updateStage();switchTab('guide')}});
+document.querySelector('#search').oninput=e=>{let q=e.target.value.trim().toLowerCase();if(!q){switchTab('tools');return}switchTab('tools');document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('hidden',!b.dataset.tool.toLowerCase().includes(q)))};
+document.querySelector('#before').onclick=()=>{before=true;updateStage()};document.querySelector('#after').onclick=()=>{before=false;updateStage()};render();
+</script>
+</html>

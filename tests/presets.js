@@ -1,0 +1,26 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const src=fs.readFileSync(path.join(__dirname,"../uxp/index.js"),"utf8");
+let content=null,fail=false;
+const file={name:"studio-presets.json",read:async()=>content,write:async s=>{if(fail)throw Error("write failed");content=s}};
+const folder={getEntries:async()=>content?[file]:[],createFile:async()=>file};
+const ctx=vm.createContext({fs:{getDataFolder:async()=>folder}});
+vm.runInContext(src.slice(src.indexOf("const gradeLooks="),src.indexOf("function findLayer(")),ctx);
+vm.runInContext(src.slice(src.indexOf("const beautyLooks="),src.indexOf("let beautySession=")),ctx);
+vm.runInContext(src.slice(src.indexOf("// Local presets"),src.indexOf("function renderColorStudio(")),ctx);
+const run=s=>vm.runInContext(s,ctx);
+(async()=>{
+ await run("loadPresets()");
+ assert.equal(run("presetReady"),true);
+ await run('savePreset("Colore","Cinema",{look:"Cinema",strength:120,shadows:-99,mids:2,highlights:3})');
+ assert.equal(JSON.parse(content).items[0].data.strength,100);
+ assert.equal(JSON.parse(content).items[0].data.shadows,-15);
+ await assert.rejects(run('savePreset("Colore","cinema",{look:"Cinema"})'));
+ await run('savePreset("Beauty","Labbra",{target:"Rossetto",colorize:true,hue:350,sat:38,light:0,opacity:65,tolerance:16,softness:35})');
+ await run('savePreset("Export","Social",{format:"JPEG",profile:"sRGB IEC61966-2.1",size:2048,quality:10,suffix:"_social"})');
+ assert.equal(run("presetItems.length"),3);
+ assert.throws(()=>run('decodePresets(\'{"version":1,"items":[{"kind":"Colore","name":"X","data":{"look":"bad"}}]}\')'));
+ assert.throws(()=>run('normalizePreset("Export",{format:"JPEG",profile:"Mantieni originale",suffix:"../x"})'));
+ fail=true;await assert.rejects(run('savePreset("Colore","Altro",{look:"Neutro"})'));assert.equal(run("presetItems.length"),3);
+ fail=false;await run("loadPresets()");assert.equal(run("presetItems.length"),3);
+ console.log("OK · preset, validazione, duplicati, persistenza ed errori di scrittura");
+})().catch(e=>{console.error(e);process.exitCode=1});

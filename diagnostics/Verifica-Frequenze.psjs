@@ -1,0 +1,113 @@
+const {app,core,action,constants,imaging}=require("photoshop");
+async function play(commands){
+  const results=await action.batchPlay(commands,{});
+  for(const r of results)if(r._obj==="error")throw Error(r.message||"Comando Photoshop non riuscito.");
+  return results;
+}
+async function modal(label,fn){
+  return core.executeAsModal(async()=>fn(),{commandName:label});
+}
+
+async function requireSelection(d){if(!d.selection.bounds)throw Error("Nessuna selezione")}
+async function frequencyCopy(source,radius){
+  if(source.selection.bounds)throw Error("Deseleziona tutto prima di separare le frequenze.");
+  if(source.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB.");
+  const depth=source.bitsPerChannel===constants.BitsPerChannelType.EIGHT?8:
+    source.bitsPerChannel===constants.BitsPerChannelType.SIXTEEN?16:0;
+  if(!depth)throw Error("Sono supportati documenti RGB a 8 o 16 bit.");
+  return modal("Separazione frequenze su copia",async()=>{
+    let copy;
+    try{
+      copy=await source.duplicate("PS frequenze · "+source.title,true);
+      const base=copy.layers[0];
+      const low=await base.duplicate();low.name="PS · Tono";await low.applyGaussianBlur(Math.min(50,Math.max(1,radius)));
+      const high=await base.duplicate();high.name="PS · Texture";
+      high.move(low,constants.ElementPlacement.PLACEBEFORE);
+      const max=depth===8?255:65535,mid=depth===8?128:32768;
+      const w=Math.round(copy.width),h=Math.round(copy.height),tile=512;
+      for(let y=0;y<h;y+=tile)for(let x=0;x<w;x+=tile){
+        const bounds={left:x,top:y,right:Math.min(w,x+tile),bottom:Math.min(h,y+tile)};
+        let a,b,out;
+        try{
+          a=await imaging.getPixels({documentID:copy.id,layerID:base.id,sourceBounds:bounds,colorSpace:"RGB",componentSize:depth});
+          b=await imaging.getPixels({documentID:copy.id,layerID:low.id,sourceBounds:bounds,colorSpace:"RGB",componentSize:depth});
+          const aw=bounds.right-x,ah=bounds.bottom-y;
+          if(a.imageData.width!==aw||a.imageData.height!==ah||b.imageData.width!==aw||b.imageData.height!==ah)
+            throw Error("La copia deve avere pixel su tutta l’area.");
+          const av=await a.imageData.getData({chunky:true,fullRange:true});
+          const bv=await b.imageData.getData({chunky:true,fullRange:true});
+          const n=a.imageData.components,m=b.imageData.components;
+          if(![3,4].includes(n)||![3,4].includes(m)||av.length!==aw*ah*n||bv.length!==aw*ah*m)
+            throw Error("Formato pixel non compatibile.");
+          const data=depth===8?new Uint8Array(av.length):new Uint16Array(av.length);
+          for(let pixel=0;pixel<aw*ah;pixel++){
+            if(n===4&&av[pixel*n+3]!==max)throw Error("La copia deve essere opaca.");
+            for(let c=0;c<3;c++)data[pixel*n+c]=Math.max(0,Math.min(max,Math.round(mid+(av[pixel*n+c]-bv[pixel*m+c])/2)));
+            if(n===4)data[pixel*n+3]=max;
+          }
+          out=await imaging.createImageDataFromBuffer(data,{width:aw,height:ah,components:n,colorSpace:"RGB",colorProfile:a.imageData.colorProfile,fullRange:true});
+          await imaging.putPixels({documentID:copy.id,layerID:high.id,imageData:out,replace:false,targetBounds:{left:x,top:y}});
+        }finally{if(a)a.imageData.dispose();if(b)b.imageData.dispose();if(out)out.dispose()}
+      }
+      high.blendMode=constants.BlendMode.LINEARLIGHT;
+      base.visible=false;
+      return "Copia frequenze creata. Verifica la ricostruzione prima di ritoccare tono e texture.";
+    }catch(e){if(copy)await copy.closeWithoutSaving();throw e}
+  });
+}
+async function contactShadow(d,radius){
+  await requireSelection(d);
+  const b=d.selection.bounds;
+  const box={left:Math.max(0,b.left),top:Math.max(0,b.top),right:Math.min(d.width,b.right),bottom:Math.min(d.height,b.bottom)};
+  if(box.right<=box.left||box.bottom<=box.top)throw Error("Selezione fuori dal documento.");
+  const [r]=await action.batchPlay([{_obj:"get",_target:[{_ref:"layer",_enum:"ordinal",_value:"targetEnum"}],_options:{dialogOptions:"silent"}}],{});
+  const id=r.layerID;
+  function find(layers){for(const l of layers){if(l.id===id)return l;if(l.layers){const found=find(l.layers);if(found)return found}}}
+  const subject=find(d.layers);if(!subject)throw Error("Seleziona il livello del prodotto.");
+  return modal("Ombra di contatto",async()=>{
+    let shadow;
+    try{
+      shadow=await d.createPixelLayer({name:"PS · Ombra contatto"});
+      await d.selection.selectEllipse(box);
+      await play([{_obj:"fill",using:{_enum:"fillContents",_value:"black"},opacity:{_unit:"percentUnit",_value:100},mode:{_enum:"blendMode",_value:"normal"}}]);
+      await d.selection.deselect();
+      await shadow.applyGaussianBlur(Math.max(1,Math.min(150,radius)));
+      shadow.opacity=35;
+      shadow.move(subject,constants.ElementPlacement.PLACEAFTER);
+      return "Ombra creata sotto il livello selezionato. Regola opacità e posizione.";
+    }catch(e){if(shadow)shadow.delete();throw e}
+  });
+}
+
+const results=[];
+for(const depth of [8,16]){
+  try{
+    let source;
+    await core.executeAsModal(async()=>{
+      source=await app.createDocument({name:"PSA frequenze test "+depth,width:128,height:128,resolution:72,depth,mode:"RGBColorMode",fill:"white"});
+      const layer=await source.createPixelLayer({name:"Gradiente sintetico"});
+      const data=depth===8?new Uint8Array(128*128*3):new Uint16Array(128*128*3);
+      const max=depth===8?255:65535;
+      for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+        const i=(y*128+x)*3;
+        data[i]=Math.round(x/127*max);data[i+1]=Math.round(y/127*max);data[i+2]=Math.round((x+y)/254*max);
+      }
+      const img=await imaging.createImageDataFromBuffer(data,{width:128,height:128,components:3,colorSpace:"RGB",colorProfile:source.colorProfileName,fullRange:true});
+      try{await imaging.putPixels({documentID:source.id,layerID:layer.id,imageData:img,replace:true})}finally{img.dispose()}
+    },{commandName:"Prepara gradiente"});
+    await frequencyCopy(source,3);
+    const copy=app.activeDocument;
+    const a=await imaging.getPixels({documentID:source.id,componentSize:depth,colorSpace:"RGB"});
+    const b=await imaging.getPixels({documentID:copy.id,componentSize:depth,colorSpace:"RGB"});
+    try{
+      const av=await a.imageData.getData({fullRange:true}),bv=await b.imageData.getData({fullRange:true});
+      if(av.length!==bv.length)throw Error("Dimensioni diverse "+av.length+" / "+bv.length);
+      let err=0,maxErr=0;for(let i=0;i<av.length;i++){const e=Math.abs(av[i]-bv[i]);err+=e;maxErr=Math.max(maxErr,e)}
+      results.push(depth+" bit · errore medio "+(err/av.length).toFixed(2)+" · massimo "+maxErr);
+    }finally{a.imageData.dispose();b.imageData.dispose()}
+    await core.executeAsModal(async()=>{await copy.selection.selectRectangle({left:25,top:85,right:103,bottom:112})},{commandName:"Selezione ombra"});
+    await contactShadow(copy,3);
+    results.push(depth+" bit · ombra OK");
+  }catch(e){results.push(depth+" bit · ERRORE "+String(e.message||e))}
+}
+await core.showAlert("Diagnostica frequenze e ombra\n"+results.join("\n"));

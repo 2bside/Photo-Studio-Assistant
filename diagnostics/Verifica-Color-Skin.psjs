@@ -1,0 +1,180 @@
+const {app,core,action,constants,imaging}=require("photoshop");
+const $=()=>null;
+function doc(){return app.activeDocument}
+async function modal(label,fn){return core.executeAsModal(async()=>fn(),{commandName:label})}
+async function play(cmd){const r=await action.batchPlay(cmd,{});for(const x of r)if(x._obj==="error")throw Error(x.message);return r}
+function requireSelection(d){if(!d.selection.bounds)throw Error("Nessuna selezione")}
+async function adjustment(type,name,values){
+  await play([{_obj:"make",_target:[{_ref:"adjustmentLayer"}],using:{_obj:"adjustmentLayer",name,type:{_obj:type,...values}}}]);
+}
+
+const gradeLooks={
+  "Neutro":[[0,0,0],[0,0,0],[0,0,0]],
+  "Caldo":[[5,1,-5],[8,2,-7],[4,1,-4]],
+  "Freddo":[[-5,0,7],[-7,1,8],[-3,0,5]],
+  "Editoriale":[[-5,2,7],[5,-2,3],[7,2,-5]],
+  "Cinema":[[-9,3,9],[3,0,-2],[9,3,-7]]
+};
+function gradeCurveData(look,strength,zones){
+  const offsets=gradeLooks[look]||gradeLooks.Neutro;
+  const amount=Math.max(0,Math.min(100,Number(strength)||0))/100;
+  const tones=[zones.shadows||0,zones.mids||0,zones.highlights||0];
+  return ["red","green","blue"].map((ch,c)=>({
+    _obj:"curvesAdjustment",channel:{_ref:"channel",_enum:"channel",_value:ch},
+    curve:[{_obj:"paint",horizontal:0,vertical:0},
+      ...[64,128,192].map((x,z)=>{
+        const tint=tones[z]*[1,0,-1][c];
+        const delta=Math.max(-28,Math.min(28,Math.round((offsets[z][c]+tint)*amount)));
+        return {_obj:"paint",horizontal:x,vertical:x+delta};
+      }),
+      {_obj:"paint",horizontal:255,vertical:255}]
+  }));
+}
+let lastGrade=null,lastCheck=null,skinLast=null;
+function findLayer(d,id){
+  return Array.from(d.layers).find(l=>l.id===id)||null;
+}
+function trackedLayer(record){
+  if(!record||!app.documents.length||app.activeDocument.id!==record.docId)return null;
+  try{return findLayer(app.activeDocument,record.layerId)}catch(e){return null}
+}
+function recordLayer(d){
+  const layer=d.activeLayers[0];
+  if(!layer)throw Error("Photoshop non ha selezionato il livello creato.");
+  return {docId:d.id,layerId:layer.id};
+}
+async function applyGrade(settings){
+  const d=doc();
+  if(d.selection.bounds)throw Error("Deseleziona l’area per applicare il grading a tutta la foto.");
+  if(d.mode!==constants.DocumentMode.RGB)throw Error("Il grading richiede un documento RGB.");
+  return modal("Color Studio",async()=>{
+    await adjustment("curves","PS · Grading · "+settings.look,{
+      adjustment:gradeCurveData(settings.look,settings.strength,settings)
+    });
+    lastGrade=recordLayer(d);
+    return "Grading creato su un livello Curve. Confronta il livello con la foto sottostante.";
+  });
+}
+async function toggleTracked(record){
+  const layer=trackedLayer(record);
+  if(!layer)throw Error("Il livello di confronto non è disponibile nel documento attivo.");
+  return modal("Confronto livello",async()=>{
+    layer.visible=!layer.visible;
+    return layer.visible?"Effetto visibile.":"Effetto nascosto.";
+  });
+}
+
+function hueValues(s){
+  return {colorize:!!s.colorize,adjustment:[{_obj:"hueSatAdjustmentV2",hue:s.hue||0,saturation:s.sat||0,lightness:s.light||0}]};
+}
+
+async function createSkinCheck(kind){
+  const d=doc();
+  if(d.selection.bounds)throw Error("Deseleziona tutto prima di creare il controllo globale.");
+  return modal("Controllo pelle",async()=>{
+    const previous=trackedLayer(lastCheck);
+    const wasVisible=previous?previous.visible:false;
+    if(previous&&wasVisible)previous.visible=false;
+    try{
+    if(kind==="mono")await adjustment("hueSaturation","PS · Controllo pelle · B/N",hueValues({sat:-100}));
+    else if(kind==="sat")await adjustment("hueSaturation","PS · Controllo pelle · Saturazione",hueValues({sat:60}));
+    else if(kind==="contrast")await adjustment("curves","PS · Controllo pelle · Contrasto",{
+      adjustment:[{_obj:"curvesAdjustment",channel:{_ref:"channel",_enum:"channel",_value:"composite"},
+        curve:[{_obj:"paint",horizontal:0,vertical:0},{_obj:"paint",horizontal:64,vertical:46},
+          {_obj:"paint",horizontal:192,vertical:210},{_obj:"paint",horizontal:255,vertical:255}]}]
+    });
+    else throw Error("Controllo non valido.");
+    lastCheck=recordLayer(d);
+    return "Livello di controllo creato. Nascondilo prima dell’esportazione.";
+    }catch(e){if(previous&&wasVisible)previous.visible=true;throw e}
+  });
+}
+
+function rgbDepth(d){
+  if(d.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB per l’analisi.");
+  if(d.bitsPerChannel===constants.BitsPerChannelType.EIGHT)return 8;
+  if(d.bitsPerChannel===constants.BitsPerChannelType.SIXTEEN)return 16;
+  throw Error("L’analisi supporta documenti RGB a 8 o 16 bit.");
+}
+function sampleBytes(data,depth){
+  if(depth===8)return data;
+  if(depth!==16)throw Error("Profondità pixel non supportata.");
+  return Uint8Array.from(data,x=>Math.max(0,Math.min(255,Math.round(x/257))));
+}
+function skinMetrics(a,mask,n,sn,width,height){
+  if(![3,4].includes(n)||sn<1||a.length<width*height*n||mask.length<width*height*sn)
+    throw Error("Formato del campione non supportato.");
+  const hist=Array(16).fill(0),levels=Array(256).fill(0);
+  let count=0,r=0,g=0,b=0,clipped=0,contrast=0,pairs=0,previous=0,previousValid=false;
+  for(let i=0;i<width*height;i++){
+    const valid=mask[i*sn]>=128;
+    if(valid){
+      const red=a[i*n],green=a[i*n+1],blue=a[i*n+2];
+      const y=Math.max(0,Math.min(255,Math.round(.2126*red+.7152*green+.0722*blue)));
+      count++;r+=red;g+=green;b+=blue;levels[y]++;hist[Math.min(15,Math.floor(y/16))]++;
+      if(Math.max(red,green,blue)>=250||Math.min(red,green,blue)<=5)clipped++;
+      if(i%width&&previousValid){contrast+=Math.abs(y-previous);pairs++}
+      previous=y;
+    }
+    previousValid=valid;
+  }
+  if(!count)throw Error("Nessun pixel utile nella selezione.");
+  function percentile(p){
+    let total=0;for(let i=0;i<256;i++){total+=levels[i];if(total>=Math.ceil(count*p))return i}
+    return 255;
+  }
+  return {count,hist,rgb:[r/count,g/count,b/count],percentiles:[.1,.5,.9].map(percentile),
+    clipped:100*clipped/count,localContrast:pairs?contrast/pairs:0};
+}
+async function analyze(d){
+  await requireSelection(d);
+  const bounds=d.selection.bounds;
+  const region={left:Math.max(0,Math.floor(bounds.left)),top:Math.max(0,Math.floor(bounds.top)),
+    right:Math.min(d.width,Math.ceil(bounds.right)),bottom:Math.min(d.height,Math.ceil(bounds.bottom))};
+  const w=region.right-region.left,h=region.bottom-region.top;
+  if(w<1||h<1)throw Error("Selezione fuori dall’immagine.");
+  const scale=Math.min(1,256/w,256/h);
+  const size={width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale))};
+  const depth=rgbDepth(d);
+  let pix,sel;
+  try{
+    pix=await imaging.getPixels({documentID:d.id,sourceBounds:region,targetSize:size,colorSpace:"RGB",componentSize:depth});
+    const width=pix.imageData.width,height=pix.imageData.height;
+    sel=await imaging.getSelection({documentID:d.id,sourceBounds:region,targetSize:{width,height}});
+    const raw=await pix.imageData.getData({chunky:true,fullRange:true});
+    const a=sampleBytes(raw,depth),m=await sel.imageData.getData({chunky:true});
+    const metrics=skinMetrics(a,m,pix.imageData.components,sel.imageData.components,width,height);
+    skinLast={docId:d.id,metrics};
+    const target=$("skinResults");if(target)drawSkinResult(target,metrics);
+    return "Analisi completata sul campione selezionato. Verifica istogramma e misure.";
+  }finally{if(pix)pix.imageData.dispose();if(sel)sel.imageData.dispose()}
+}
+
+const results=[];
+try{
+  let d;
+  await modal("Documento sintetico",async()=>{
+    d=await app.createDocument({name:"PSA Color Skin test",width:240,height:240,resolution:72,mode:"RGBColorMode",fill:"white"});
+    const layer=await d.createPixelLayer({name:"Campione RGB"});
+    const data=new Uint8Array(240*240*3);
+    for(let i=0;i<data.length;i+=3){data[i]=140;data[i+1]=100;data[i+2]=80}
+    const image=await imaging.createImageDataFromBuffer(data,{width:240,height:240,components:3,colorSpace:"RGB",colorProfile:d.colorProfileName});
+    try{await imaging.putPixels({documentID:d.id,layerID:layer.id,imageData:image,replace:true})}finally{image.dispose()}
+    await d.selection.selectRectangle({left:20,top:20,right:180,bottom:180});
+  });
+  results.push(await analyze(d));
+  if(!skinLast||skinLast.metrics.count<1)throw Error("Campione vuoto");
+  const rgb=skinLast.metrics.rgb.map(Math.round);
+  if(rgb.some((v,i)=>Math.abs(v-[140,100,80][i])>2))throw Error("RGB inatteso "+rgb.join(","));
+  results.push("RGB "+rgb.join(", ")+" · estremi "+skinLast.metrics.clipped.toFixed(1)+"%");
+  await modal("Deseleziona",async()=>{await d.selection.deselect()});
+  results.push(await applyGrade({look:"Cinema",strength:65,shadows:-5,mids:2,highlights:4}));
+  results.push(await toggleTracked(lastGrade));
+  results.push(await toggleTracked(lastGrade));
+  for(const kind of ["mono","contrast","sat"]){
+    results.push(await createSkinCheck(kind));
+    if(!trackedLayer(lastCheck))throw Error("Livello controllo mancante: "+kind);
+  }
+  results.push(await toggleTracked(lastCheck));
+}catch(e){results.push("ERRORE "+String(e.message||e))}
+await core.showAlert("Color Studio / Analisi pelle · test\n"+results.join("\n"));

@@ -1,0 +1,36 @@
+# Roadmap indicativa
+Stima orientativa per uno sviluppatore UXP esperto, con accesso a Photoshop desktop e materiale di test. Le settimane dipendono dai risultati delle verifiche tecniche.
+
+| Fase | Durata | Risultato e criterio di uscita |
+|---|---|---|
+| 0. Verifica tecnica | 1 settimana | Definire versione minima e sistema operativo; provare selezione, livelli, filtri, salvataggi e comandi guidati su file campione |
+| 1. Base | 1–2 settimane | Pannello, guida, preset, gestione livelli e annullamento verificati |
+| 2. Colore e prodotto | 2 settimane | Curve, grading, scontorno, fondali e ombre su campioni diversi; maschere correggibili |
+| 3. Ritocco e beauty | 2–3 settimane | Analisi indicativa, livelli pelle, D&B, frequenze e controlli locali per capelli, occhi, labbra, denti e unghie |
+| 4. Forma ed effetti | 1–2 settimane | Flussi guidati per marionetta, gambe, prospettiva e libreria effetti con licenze |
+| 5. Export e batch | 1–2 settimane | JPEG/PNG/TIFF, profili verificati, collisioni nomi, annullamento e report errori |
+| 6. Integrazioni | 1–2 settimane | Verificare accesso ai comandi Adobe disponibili; fallback guidato per funzioni non richiamabili |
+| 7. Collaudo e distribuzione | 1–2 settimane | Test su Mac/Windows se inclusi nel rilascio, documentazione italiana, confezionamento CCX e installazione di prova |
+
+Totale indicativo 10–16 settimane. La prima versione utile comprende base, colore, prodotto ed export. Riconoscimento AI proprietario e integrazioni commerciali richiedono valutazione separata.
+
+## Collaudo
+Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manicure, prodotti riflettenti, food e matrimoni. Verificare conservazione originale, qualità dei bordi, naturalezza, profili incorporati, nomi duplicati, errori di accesso e interruzione batch. Registrare esiti e limiti per versione Photoshop.
+
+## Avanzamento 0.5.0
+
+- Color Studio implementato con look, curve per zone tonali, intensità e confronto dell’ultimo livello. Da collaudare su fotografie reali.
+- Analisi pelle implementata con campionamento locale e controlli visivi B/N, contrasto e saturazione. Maschera manuale e misure indicative.
+- Restano selezioni beauty assistite, preset personalizzati persistenti, automatismi di forma, ampliamento export e collaudo completo.
+
+## Avanzamento 0.6.0
+
+- Beauty Studio offre selezione assistita per colore in una zona delimitata, campioni multipli, tolleranza e morbidezza. Regolazioni locali modificabili per capelli, labbra, unghie, occhi, trucco e denti.
+- Verificati script su campioni sintetici RGB 8 e 16 bit in Photoshop 2027. Restano da verificare il pannello aggiornato e la qualità su fotografie reali.
+- Prossimi interventi consigliati: collaudo visivo del pannello e delle maschere su ritratti reali, preset persistenti, automatismi di forma e ampliamento della gestione batch.
+
+## Avanzamento 0.7.0
+
+- Preset personali per Color Studio, Beauty Studio ed Export con salvataggio locale, caricamento e rimozione confermata.
+- Test automatici di validazione, duplicati, persistenza simulata ed errori di scrittura superati.
+- Restano da verificare la persistenza nel pannello UXP installato e la sua interfaccia. Prossima fase consigliata: flussi di forma guidati su copie, con verifica dei comandi Photoshop disponibili.

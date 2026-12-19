@@ -1,0 +1,140 @@
+// Generato da tools/build-diagnostic.js. Crea solo un nuovo documento di prova.
+const {app,core,action,constants}=require("photoshop");
+let productTest=false;
+async function nativePlay(commands){
+  const results=await action.batchPlay(commands,{});
+  for(const r of results)if(r._obj==="error")throw Error(r.message||"Comando Photoshop non riuscito.");
+  return results;
+}
+async function modal(label,fn){
+  return core.executeAsModal(async()=>fn(),{commandName:label});
+}
+
+async function play(commands){
+  if(productTest && commands.some(c=>c._obj==="autoCutout")){
+    await app.activeDocument.selection.selectRectangle({left:200,top:200,right:600,bottom:800});
+    return [];
+  }
+  return nativePlay(commands);
+}
+function doc(){if(!app.documents.length)throw Error("Nessun documento");return app.activeDocument}
+async function requireSelection(d){if(!d.selection.bounds)throw Error("Nessuna selezione")}
+async function adjustment(type,name,values){
+  await play([{_obj:"make",_target:[{_ref:"adjustmentLayer"}],using:{_obj:"adjustmentLayer",name,type:{_obj:type,...values}}}]);
+}
+const curve=(mid)=>({adjustment:[{_obj:"curvesAdjustment",channel:{_ref:"channel",_enum:"channel",_value:"composite"},curve:[{_obj:"paint",horizontal:0,vertical:0},{_obj:"paint",horizontal:128,vertical:mid},{_obj:"paint",horizontal:255,vertical:255}]}]});
+async function hideMask(){
+  // Adjustment layers may already have a white mask.
+  try{
+    await play([{_obj:"select",_target:[{_ref:"channel",_enum:"channel",_value:"mask"}],makeVisible:false}]);
+  }catch(e){
+    await play([{_obj:"make",new:{_class:"channel"},at:{_ref:"channel",_enum:"channel",_value:"mask"},using:{_enum:"userMaskEnabled",_value:"hideAll"}}]);
+    return;
+  }
+  await play([
+    {_obj:"set",_target:[{_ref:"channel",_property:"selection"}],to:{_enum:"ordinal",_value:"none"}},
+    {_obj:"fill",using:{_enum:"fillContents",_value:"black"},opacity:{_unit:"percentUnit",_value:100},mode:{_enum:"blendMode",_value:"normal"}}
+  ]);
+}
+function hueValues(s){
+  return {colorize:!!s.colorize,adjustment:[{_obj:"hueSatAdjustmentV2",hue:s.hue||0,saturation:s.sat||0,lightness:s.light||0}]};
+}
+async function perform(t,settings={}){
+  const d=doc(), kind=t[3];
+  if(kind==="analysis")return analyze(d);
+  return modal(t[1],async()=>{
+    switch(kind){
+      case "group": await d.createLayerGroup({name:"Photo Studio · Ritocco"});break;
+      case "layer": await d.createPixelLayer({name:"PS · "+t[1]});break;
+      case "brightness": await adjustment("brightnessEvent","PS · Luminosità e contrasto",{brightness:settings.brightness||0,contrast:settings.contrast||0});break;
+      case "curves": {
+        const mid=128+(settings.mid||0);
+        const shifts=({Neutro:[0,0,0],Caldo:[9,2,-8],Freddo:[-7,1,9],Editoriale:[5,-3,5]})[settings.grade]||[0,0,0];
+        const channels=["red","green","blue"].map((ch,i)=>({_obj:"curvesAdjustment",channel:{_ref:"channel",_enum:"channel",_value:ch},curve:[{_obj:"paint",horizontal:0,vertical:0},{_obj:"paint",horizontal:128,vertical:Math.max(1,Math.min(254,mid+shifts[i]))},{_obj:"paint",horizontal:255,vertical:255}]}));
+        await adjustment("curves","PS · Color grading",{adjustment:channels});break;
+      }
+      case "hue": await adjustment("hueSaturation","PS · Tonalità e saturazione",hueValues(settings));break;
+      case "masked":
+        await requireSelection(d);
+        await adjustment("hueSaturation","PS · "+t[1],hueValues(settings));break;
+      case "teeth":
+        await requireSelection(d);
+        await adjustment("hueSaturation","PS · Denti",hueValues(settings));break;
+      case "vignette": await adjustment("curves","PS · Vignettatura",curve(102));await hideMask();break;
+      case "dodge":
+        await adjustment("curves","PS · Dodge",curve(155));await hideMask();
+        await adjustment("curves","PS · Burn",curve(100));await hideMask();break;
+      case "effect": {
+        const effect=settings.effect;
+        if(!["pioggia","polvere","luce"].includes(effect))throw Error("Risorsa non valida.");
+        const entry=await fs.getEntryWithUrl("plugin:/assets/"+effect+".png");
+        const token=fs.createSessionToken(entry);
+        await play([{_obj:"placeEvent",null:{_path:token,_kind:"local"},freeTransformCenterState:{_enum:"quadCenterState",_value:"QCSAverage"}}]);
+        break;
+      }
+      case "subject":
+        await play([{_obj:"autoCutout",sampleAllLayers:true}]);break;
+      default: throw Error("Funzione non disponibile.");
+    }
+  });
+}
+
+async function productCopy(background){
+  const source=doc();
+  const level=({"Bianco":255,"Grigio chiaro":235,"Grigio neutro":180})[background]||255;
+  return modal("Crea copia catalogo",async()=>{
+    let copy;
+    try{
+      copy=await source.duplicate("PS catalogo · "+source.title,true);
+      const base=copy.layers[0];
+      const cutout=await base.duplicate();
+      cutout.name="PS · Soggetto";
+      base.visible=false;
+      await play([{_obj:"autoCutout",sampleAllLayers:false}]);
+      if(!copy.selection.bounds)throw Error("Soggetto non rilevato. Usa una selezione manuale.");
+      await play([{_obj:"make",new:{_class:"channel"},at:{_ref:"channel",_enum:"channel",_value:"mask"},using:{_enum:"userMaskEnabled",_value:"revealSelection"}}]);
+      if(copy.selection.bounds)await copy.selection.deselect();
+      await play([{_obj:"make",_target:[{_ref:"contentLayer"}],using:{_obj:"contentLayer",name:"PS · Fondale",type:{_obj:"solidColorLayer",color:{_obj:"RGBColor",red:level,green:level,blue:level}}}}]);
+      const fill=copy.layers[0];
+      fill.move(cutout,constants.ElementPlacement.PLACEAFTER);
+      return "Copia catalogo creata. Controlla la maschera e salva il nuovo documento.";
+    }catch(e){
+      if(copy)await copy.closeWithoutSaving();
+      throw e;
+    }
+  });
+}
+
+await (async()=>{
+  const results=[];
+  let testDoc;
+  try{
+    await core.executeAsModal(async()=>{
+      testDoc=await app.createDocument({name:"PSA diagnostica",width:800,height:1000,resolution:72,mode:"RGBColorMode",fill:"white"});
+    },{commandName:"Crea documento diagnostico"});
+    for(const kind of ["layer","group","brightness","curves","hue","vignette","dodge","masked","teeth"]){
+      try{
+        await core.executeAsModal(async()=>{
+          if(testDoc.selection.bounds)await testDoc.selection.deselect();
+          if(kind==="masked"||kind==="teeth")await testDoc.selection.selectAll();
+        },{commandName:"Prepara test"});
+        await perform(["Test",kind,"Test",kind],{grade:"Caldo",mid:4,sat:-10});
+        results.push("OK "+kind);
+      }catch(e){results.push("ERRORE "+kind+": "+String(e.message||e))}
+    }
+    try{
+      // Selection deterministica sul documento sintetico, senza invocare l’AI.
+      await core.executeAsModal(async()=>{
+        if(testDoc.selection.bounds)await testDoc.selection.deselect();
+        await testDoc.selection.selectRectangle({left:200,top:200,right:600,bottom:800});
+        await action.batchPlay([{_obj:"fill",using:{_enum:"fillContents",_value:"black"}}],{});
+        await testDoc.selection.deselect();
+      },{commandName:"Prepara soggetto sintetico"});
+      productTest=true;
+      await productCopy("Bianco");
+      results.push("OK catalogo con selezione di prova");
+    }catch(e){results.push("ERRORE catalogo: "+String(e.message||e))}
+    finally{productTest=false}
+  }catch(e){results.push("ERRORE iniziale: "+String(e.message||e))}
+  await core.showAlert("Photo Studio Assistant · Diagnostica\n"+results.join("\n")+"\nIl documento di prova resta aperto.");
+})().catch(e=>console.log(e));

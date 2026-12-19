@@ -1,0 +1,75 @@
+const {app,core,imaging,constants}=require("photoshop");
+let skinLast=null;
+function requireSelection(d){if(!d.selection.bounds)throw Error("Nessuna selezione")}
+function $(id){return id==="view"?{appendChild(){}}:null}
+function el(){return {}}
+function rgbDepth(d){
+  if(d.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB per l’analisi.");
+  if(d.bitsPerChannel===constants.BitsPerChannelType.EIGHT)return 8;
+  if(d.bitsPerChannel===constants.BitsPerChannelType.SIXTEEN)return 16;
+  throw Error("L’analisi supporta documenti RGB a 8 o 16 bit.");
+}
+function sampleBytes(data,depth){
+  if(depth===8)return data;
+  if(depth!==16)throw Error("Profondità pixel non supportata.");
+  return Uint8Array.from(data,x=>Math.max(0,Math.min(255,Math.round(x/257))));
+}
+function skinMetrics(a,mask,n,sn,width,height){
+  if(![3,4].includes(n)||sn<1||a.length<width*height*n||mask.length<width*height*sn)
+    throw Error("Formato del campione non supportato.");
+  const hist=Array(16).fill(0),levels=Array(256).fill(0);
+  let count=0,r=0,g=0,b=0,clipped=0,contrast=0,pairs=0,previous=0,previousValid=false;
+  for(let i=0;i<width*height;i++){
+    const valid=mask[i*sn]>=128;
+    if(valid){
+      const red=a[i*n],green=a[i*n+1],blue=a[i*n+2];
+      const y=Math.max(0,Math.min(255,Math.round(.2126*red+.7152*green+.0722*blue)));
+      count++;r+=red;g+=green;b+=blue;levels[y]++;hist[Math.min(15,Math.floor(y/16))]++;
+      if(Math.max(red,green,blue)>=250||Math.min(red,green,blue)<=5)clipped++;
+      if(i%width&&previousValid){contrast+=Math.abs(y-previous);pairs++}
+      previous=y;
+    }
+    previousValid=valid;
+  }
+  if(!count)throw Error("Nessun pixel utile nella selezione.");
+  function percentile(p){
+    let total=0;for(let i=0;i<256;i++){total+=levels[i];if(total>=Math.ceil(count*p))return i}
+    return 255;
+  }
+  return {count,hist,rgb:[r/count,g/count,b/count],percentiles:[.1,.5,.9].map(percentile),
+    clipped:100*clipped/count,localContrast:pairs?contrast/pairs:0};
+}
+async function analyze(d){
+  await requireSelection(d);
+  const bounds=d.selection.bounds;
+  const region={left:Math.max(0,Math.floor(bounds.left)),top:Math.max(0,Math.floor(bounds.top)),
+    right:Math.min(d.width,Math.ceil(bounds.right)),bottom:Math.min(d.height,Math.ceil(bounds.bottom))};
+  const w=region.right-region.left,h=region.bottom-region.top;
+  if(w<1||h<1)throw Error("Selezione fuori dall’immagine.");
+  const scale=Math.min(1,256/w,256/h);
+  const size={width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale))};
+  const depth=rgbDepth(d);
+  let pix,sel;
+  try{
+    pix=await imaging.getPixels({documentID:d.id,sourceBounds:region,targetSize:size,colorSpace:"RGB",componentSize:depth});
+    const width=pix.imageData.width,height=pix.imageData.height;
+    sel=await imaging.getSelection({documentID:d.id,sourceBounds:region,targetSize:{width,height}});
+    const raw=await pix.imageData.getData({chunky:true,fullRange:true});
+    const a=sampleBytes(raw,depth),m=await sel.imageData.getData({chunky:true});
+    const metrics=skinMetrics(a,m,pix.imageData.components,sel.imageData.components,width,height);
+    skinLast={docId:d.id,metrics};
+    const target=$("skinResults");if(target)drawSkinResult(target,metrics);
+    return "Analisi completata sul campione selezionato. Verifica istogramma e misure.";
+  }finally{if(pix)pix.imageData.dispose();if(sel)sel.imageData.dispose()}
+}
+
+let result;
+try{
+  let d;
+  await core.executeAsModal(async()=>{
+    d=await app.createDocument({name:"PSA analisi test",width:800,height:1000,resolution:72,mode:"RGBColorMode",fill:"white"});
+    await d.selection.selectRectangle({left:100,top:100,right:500,bottom:600});
+  },{commandName:"Prepara analisi sintetica"});
+  result=await analyze(d);
+}catch(e){result="ERRORE "+String(e.message||e)}
+await core.showAlert("Test analisi · "+result);
