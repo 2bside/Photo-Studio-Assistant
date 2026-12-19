@@ -1,0 +1,85 @@
+const {app,core,action,constants,imaging}=require("photoshop");
+function doc(){if(!app.documents.length)throw Error("Apri una foto.");return app.activeDocument}
+async function modal(label,fn){return core.executeAsModal(async()=>fn(),{commandName:label})}
+async function play(cmd){const r=await action.batchPlay(cmd,{});for(const x of r)if(x._obj==="error")throw Error(x.message);return r}
+// Shape operations create a separate document and an editable composite layer.
+function shapeBox(bounds,width,height,percent,feather){
+  if(!bounds)throw Error("Seleziona prima la zona delle gambe con il lazo.");
+  const b={left:Math.max(0,Math.floor(bounds.left)),top:Math.max(0,Math.floor(bounds.top)),
+    right:Math.min(width,Math.ceil(bounds.right)),bottom:Math.min(height,Math.ceil(bounds.bottom))};
+  const w=b.right-b.left,h=b.bottom-b.top;
+  if(w<16||h<32)throw Error("La selezione deve essere più ampia.");
+  const amount=Number(percent),soft=Number(feather);
+  if(!Number.isFinite(amount)||amount<1||amount>15||!Number.isFinite(soft)||soft<0||soft>100)
+    throw Error("Valori di trasformazione non validi.");
+  return {bounds:b,scale:100+amount,feather:Math.min(soft,Math.floor(Math.min(w,h)/4))};
+}
+async function shapeCopy(kind,percent,feather,trace){
+  const source=doc();
+  if(source.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB.");
+  const plan=kind==="Allungamento gambe"?shapeBox(source.selection.bounds,source.width,source.height,percent,feather):null;
+  if(!["Allungamento gambe","Alterazione marionetta","Fluidifica"].includes(kind))throw Error("Strumento forma non valido.");
+  return modal("Copia forma · "+kind,async()=>{
+    let copy;
+    try{
+      copy=await source.duplicate("PS Forma · "+source.title,false);
+      if(!copy||copy.id===source.id||app.activeDocument.id!==copy.id)throw Error("Copia non attiva.");
+      if(copy.selection.bounds)await copy.selection.deselect();
+      const top=copy.layers[0];
+      if(!top)throw Error("Documento senza livelli.");
+      await play([{_obj:"select",_target:[{_ref:"layer",_id:top.id}],makeVisible:false}]);
+      if(plan){
+        await copy.selection.selectRectangle(plan.bounds);
+        if(plan.feather)await copy.selection.feather(plan.feather);
+        if(!copy.selection.bounds)throw Error("La sfumatura ha annullato la selezione.");
+      }else await copy.selection.selectAll();
+      const selected=copy.selection.bounds;
+      if(trace&&selected)trace.push("Selezione "+JSON.stringify({left:selected.left,top:selected.top,right:selected.right,bottom:selected.bottom}));
+      await top.copy(true);
+      await copy.selection.deselect();
+      await copy.paste();
+      const layer=copy.activeLayers[0];
+      if(!layer||layer.id===top.id)throw Error("Incolla non riuscito.");
+      layer.name="PS · "+kind;
+      if(trace){const b=layer.bounds;trace.push("Incolla "+JSON.stringify({left:b.left,top:b.top,right:b.right,bottom:b.bottom}))}
+      if(plan){
+        const b=layer.bounds;
+        const dx=selected.left-b.left,dy=selected.top-b.top;
+        if(dx||dy)await layer.translate(dx,dy);
+        await layer.scale(100,plan.scale,constants.AnchorPosition.TOPLEFT);
+      }else{
+        await play([{_obj:"newPlacedLayer"}]);
+        if(copy.activeLayers[0])copy.activeLayers[0].name="PS · "+kind;
+      }
+      return plan?"Copia creata. Controlla bordi, sfondo e proporzioni nel livello trasformato.":"Copia pronta. Usa "+kind+" sul livello avanzato selezionato.";
+    }catch(e){
+      throw Error(String(e.message||e)+(copy&&copy.id!==source.id?" · La copia parziale resta aperta per il controllo.":""));
+    }
+  });
+}
+
+async function thumbnail(d){
+ const p=await imaging.getPixels({documentID:d.id,colorSpace:"RGB",componentSize:8,targetSize:{width:64,height:64}});
+ try{return Array.from(await p.imageData.getData({chunky:true}))}finally{p.imageData.dispose()}
+}
+const results=[];let stage="documento";
+try{
+ const original=doc(),originalId=original.id;
+ if(original.mode!==constants.DocumentMode.RGB)throw Error("Apri una foto RGB.");
+ stage="duplicazione originale";
+ let prep=await modal("Prepara copia test",async()=>original.duplicate("PSA preparazione test forma",false));
+ if(prep.id===originalId||doc().id!==prep.id)throw Error("Copia non attiva.");
+ const cx=Math.floor(prep.width/2),cy=Math.floor(prep.height/2);
+ await modal("Selezione geometrica",async()=>{
+  if(prep.selection.bounds)await prep.selection.deselect();
+  await prep.selection.selectRectangle({left:cx-100,top:cy-150,right:cx+100,bottom:cy+150});
+ });
+ stage="allungamento";
+ results.push(await shapeCopy("Allungamento gambe",5,8,results));
+ const d=doc(),l=d.activeLayers[0],b=l.bounds;
+ if(d.id===originalId||d.id===prep.id||!b||b.bottom<=b.top)throw Error("Livello o copia non validi.");
+ results.push("Livello · "+Math.round(b.right-b.left)+" × "+Math.round(b.bottom-b.top));
+ results.push("Originale lasciato senza interventi dal test · ID "+originalId);
+
+}catch(e){results.push("ERRORE "+stage+" · "+String(e.message||e))}
+await core.showAlert("Forma foto · "+results.join("\n")+"\nRegione centrale geometrica. Copie di prova lasciate aperte.");
