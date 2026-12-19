@@ -1,0 +1,126 @@
+# Photo Studio Assistant · 0.7.0
+
+Prima implementazione UXP per Photoshop desktop, in italiano. Il pannello è in `uxp/`. Il file `mockup.html` resta una simulazione indipendente del progetto grafico.
+
+## Installazione sperimentale
+
+Il file `releases/PhotoStudioAssistant-0.7.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
+
+Il CCX è stato confezionato localmente come archivio con manifest alla radice. La struttura ZIP è stata verificata, l’installazione tramite Creative Cloud non è stata collaudata. Adobe raccomanda UXP Developer Tool per il confezionamento ufficiale. Il comando è **Package** dal menu del plugin.
+
+## Caricamento di sviluppo
+
+1. Installa e apri Adobe UXP Developer Tool tramite Creative Cloud, se non è già presente.
+2. In Photoshop abilita le opzioni per sviluppatori richieste dal tool. Apri una copia di una foto RGB di prova.
+3. In UXP Developer Tool scegli **Add Plugin** e seleziona `uxp/manifest.json`.
+4. Dal menu del plugin scegli **Load**. Apri Photo Studio Assistant dal menu Plugin di Photoshop.
+
+Versione minima dichiarata Photoshop 25.0, per l’accesso ai limiti della selezione. Il caricamento effettivo va verificato nell’applicazione. Per un nuovo confezionamento tramite Adobe usa la funzione Package di UXP Developer Tool dopo i test.
+
+## Cosa contiene
+
+- Flussi con preparazione di gruppi e livelli, basi colore automatiche e copia catalogo con fondale bianco o grigio.
+- Creazione di livelli e gruppi, regolazioni di luminosità, curve RGB e tonalità.
+- Dodge & Burn con curve e maschere, vignetta su maschera.
+- Separazione frequenze su copia RGB a 8 o 16 bit, con raggio regolabile e livelli tono e texture. Richiede un documento opaco e nessuna selezione attiva.
+- Ombra di contatto su una selezione nella zona di appoggio, su livello separato con sfocatura regolabile.
+- Selezione soggetto e creazione maschera, da verificare sui livelli compatibili.
+- Beauty Studio con selezione manuale o assistita da campioni di colore per capelli, labbra, unghie, occhi e denti.
+- Analisi indicativa di luminosità, estremi RGB e colore medio di una selezione di pelle. Non identifica automaticamente la pelle e non fornisce valutazioni cliniche.
+- Overlay originali locali di pioggia, polvere e luce.
+- Export delle copie dei documenti aperti in JPEG, PNG e TIFF, con lato lungo, profilo, suffisso e gestione collisioni. TIFF usa un descrittore Action Manager sperimentale.
+- Guide per Camera Raw, Fluidifica, Marionetta, gambe, prospettiva, filtri neurali e strumenti generativi.
+
+## Limiti attuali
+
+Le operazioni UXP sono implementate a livello di codice e richiedono test dentro Photoshop. Le guide richiedono intervento manuale dove manca un’automazione verificata. I flussi preparano livelli vuoti, poi si applicano le singole regolazioni. Il riconoscimento automatico di capelli, labbra e unghie, l’allungamento automatico e l’analisi avanzata della texture restano da sviluppare. I pennelli ABR non sono inclusi. Nessun servizio cloud è integrato.
+
+Usare copie di prova, soprattutto per maschere, descrittori e salvataggi TIFF. In caso di errore controllare la cronologia e il pannello Livelli. La preparazione di più livelli può lasciare risultati parziali se un comando fallisce. In export un file incompleto può restare nella cartella dopo un errore di salvataggio.
+
+## Risorse e riferimenti
+
+- [Esempi ufficiali Adobe UXP, licenza MIT](https://github.com/AdobeDocs/uxp-photoshop-plugin-samples)
+- [Esempio Adobe per filtri neurali](https://github.com/AdobeDocs/uxp-photoshop-plugin-samples/tree/main/neural-filter-sample)
+- [API Photoshop](https://developer.adobe.com/photoshop/uxp/ps_reference/)
+- [Imaging API](https://developer.adobe.com/photoshop/uxp/2022/ps-reference/media/imaging)
+- [BatchPlay](https://developer.adobe.com/photoshop/uxp/2022/ps-reference/media/batchplay)
+- [Manifest v5](https://developer.adobe.com/photoshop/uxp/2022/guides/uxp-guide/uxp-misc/manifest-v5/)
+- [Primo plugin e caricamento](https://developer.adobe.com/photoshop/uxp/2022/guides/getting-started/creating-your-first-plugin/)
+
+Gli overlay in `uxp/assets/` sono generati localmente dal codice originale in `tools/generate-effects.swift`. Nessuna fotografia o risorsa commerciale di terzi è inclusa. Per rigenerarli su macOS eseguire `swift tools/generate-effects.swift` dalla cartella del progetto.
+
+## Verifiche
+
+`node --check uxp/index.js` controlla la sintassi JavaScript. I test statici non sostituiscono il collaudo UXP. Verificare su fotografie di prova selezioni, maschere, tonalità, undo, profili incorporati, dimensioni e collisioni dei nomi.
+
+## Collaudo eseguito
+
+In Photoshop 2027 sono stati eseguiti script UXP sui soli documenti sintetici creati per il test. Le chiamate per livelli, gruppi, curve, tonalità, vignettatura, Dodge & Burn e regolazioni su selezione hanno restituito esito positivo. Il flusso catalogo è stato verificato con una selezione rettangolare di prova al posto del riconoscimento automatico del soggetto. Il campionamento RGB della selezione ha restituito i valori attesi su una superficie bianca.
+
+JPEG, PNG e TIFF sono stati salvati su copie temporanee, con ridimensionamento e conversione sRGB. Il TIFF è stato verificato senza finestra di opzioni dopo la correzione del descrittore.
+
+Restano da verificare il caricamento del pannello UXP, l’installazione del CCX e il riconoscimento del soggetto su fotografie reali. I test su script non verificano il rendering dell’interfaccia del pannello. Sono rimasti aperti documenti sintetici di diagnostica in Photoshop.
+
+Gli script riproducibili sono in `diagnostics/`. Si possono eseguire da File > Script > Sfoglia. Creano documenti nuovi e li lasciano aperti. Il test export scrive file nella cartella temporanea UXP.
+
+### Verifica frequenze e ombra
+
+In Photoshop 2027, su gradienti sintetici RGB a 8 e 16 bit, la ricostruzione ha mostrato un errore medio rispettivamente di 0,02 e 0,05 unità sui valori interi restituiti dall’API, con massimi 1 e 2. La creazione dell’ombra è riuscita in entrambi i test. Questi risultati non misurano la qualità su fotografie reali. Lo script è in `diagnostics/Verifica-Frequenze.psjs`.
+
+### Layout 0.4.0
+
+Il contenuto è racchiuso in un’area scorrevole che segue le dimensioni del pannello. Per ingrandire il pannello flottante trascina il bordo o l’angolo inferiore destro in Photoshop. Le dimensioni iniziali sono suggerite nel manifest e dipendono dall’applicazione. Adobe UXP non permette al plugin di ridimensionare direttamente la finestra. Il pulsante Torna in alto è disponibile in fondo al pannello. Lo scorrimento va ancora verificato nel pannello UXP dentro Photoshop.
+
+[Riferimento Adobe sul ridimensionamento UXP](https://developer.adobe.com/uxp/migration-center/uxp-for-cep-devs/technical-migration-guide/)
+
+## Interfaccia 0.4.0
+
+Nuova navigazione a quattro sezioni, griglia dei flussi, libreria compatta con ricerca e sezione Colore. Lo scorrimento resta attivo. Consulta `GUI-SCOUTING.md` per i riferimenti di mercato e `preview/PhotoStudio-anteprima.html` per l’anteprima interattiva senza Photoshop. I test statici passano. Il layout aggiornato richiede ancora verifica nel runtime UXP di Photoshop.
+
+## Layout 0.4.1
+
+Icone da 14–16 px e flussi in elenco verticale con nomi completi. Il manifest richiede una finestra flottante di 320 × 1000 px e lascia libero il ridimensionamento. Photoshop può ignorare la dimensione preferita o ripristinare quella salvata nell’area di lavoro. Trascina i bordi per allargare o stringere il pannello. Il contenuto segue la larghezza e scorre verticalmente. La resa UXP va verificata in Photoshop.
+
+## Ridimensionamento 0.4.2
+
+Il manifest dichiara un intervallo preferito da 180 × 120 a 2400 × 2400 px. La dimensione iniziale suggerita è 320 × 900 px. Photoshop può conservare la disposizione dell’area di lavoro. UXP non dispone di un comando per massimizzare la finestra o adattarla automaticamente allo schermo.
+
+Per occupare l’altezza disponibile, trascina la scheda Photo Studio Assistant verso il bordo destro di Photoshop. Rilascia quando compare la linea blu verticale lungo il bordo, creando una colonna agganciata. Trascina il separatore della colonna per regolarne la larghezza. Puoi salvare l’area di lavoro dal menu Finestra > Area di lavoro. Se il pannello resta flottante, trascina i bordi o gli angoli della finestra.
+
+[Documentazione Adobe sulle dimensioni UXP](https://developer.adobe.com/uxp/guides/explanation/concepts/manifest/)
+
+## Nomi 0.4.3
+
+Le righe mostrano il nome su una linea dedicata. Le guide riportano “Guida Photoshop” sotto il nome. Il pulsante di esecuzione è separato dal titolo. Il testo può andare a capo nei pannelli stretti.
+
+## Color Studio e analisi pelle · 0.5.0
+
+La scheda Colore offre cinque look, intensità e bilanciamento caldo/freddo per ombre, mezzitoni e luci. Applica grading crea un livello Curve. Il confronto mostra o nasconde l’ultimo livello creato nella sessione sul documento attivo. Deselezionare prima di applicare il grading globale.
+
+In Strumenti > Pelle e beauty > Analisi pelle, selezionare un campione con il lazo. Il pannello mostra istogramma, RGB medio, scarti dei canali, percentili, valori estremi e differenza locale media. Il campione viene ridotto a un massimo di 256 px per lato. Le misure dipendono da profilo, selezione e risoluzione e non identificano la pelle né misurano direttamente i pori. I controlli B/N, contrasto e saturazione creano livelli modificabili sull’intera immagine. Deselezionare prima di usarli e nasconderli prima dell’export.
+
+Verifiche locali con `node tests/studio.js` e `node tests/smoke.js`. Lo script `diagnostics/Verifica-Color-Skin.psjs` prepara un documento sintetico e verifica analisi, creazione curve e visibilità. Il test UXP nel pannello e su fotografie reali resta da eseguire.
+
+## Collaudo Photoshop 2027 · 0.5.1
+
+Gli script hanno verificato in Photoshop campionamento RGB, curve, visibilità del grading e creazione dei controlli B/N, contrasto e saturazione su documenti sintetici a 8 e 16 bit. Il test a 16 bit riusa una copia del documento sintetico creato da `Verifica-Frequenze.psjs`, dopo errori del sistema durante la creazione o conversione di nuovi documenti a 16 bit. Per riprodurlo eseguire prima quello script. Il pannello UXP e fotografie reali richiedono ancora verifica visiva. Il risultato pelle ora indica che il campione è stato misurato al momento dell’analisi.
+
+## Correzione 0.5.2
+
+La lettura dell’analisi usa la profondità nativa RGB a 8 o 16 bit. Le prove su Photoshop 2027 sono documentate in `COLLAUDO-0.5.2.md`. Lo script `diagnostics/Verifica-Foto-Copia.psjs` crea una copia della fotografia attiva e vi applica i controlli di prova. Il campione geometrico non individua automaticamente la pelle.
+
+## Beauty Studio · 0.6.0
+
+In Strumenti > Pelle e beauty > Beauty Studio scegliere il trattamento. Su una copia della foto delimitare una zona rettangolare, ricordarla e selezionare piccoli campioni del colore desiderato dentro la zona. Regolare tolleranza e morbidezza, creare la selezione e controllarla in Photoshop prima di applicare il livello Tonalità/Saturazione. È possibile usare anche una selezione manuale.
+
+La selezione confronta i colori dei campioni e non riconosce semanticamente capelli, occhi o altre parti. Colori simili dentro la zona possono essere inclusi. Correggere la maschera quando necessario. Il flusso assistito richiede RGB a 8 o 16 bit, una zona fino a 4 milioni di pixel e campioni fino a 262.144 pixel ciascuno.
+
+Test locali con `node tests/beauty.js`, `node tests/studio.js` e `node tests/smoke.js`. Esiti e limiti delle prove Photoshop in `COLLAUDO-0.6.0.md`.
+
+## Preset personali · 0.7.0
+
+Color Studio, Beauty Studio ed Export includono una sezione Preset personali. Assegna un nome e salva le impostazioni. Seleziona un preset per caricarlo o conferma la sua eliminazione. Il caricamento aggiorna i controlli senza modificare la foto. Per Beauty occorre creare nuovamente la selezione sul documento.
+
+L’archivio JSON è nella cartella dati del plugin UXP. Sono ammessi fino a 50 preset complessivi, con nomi univoci per categoria. La persistenza nel pannello Photoshop richiede collaudo sul dispositivo. L’anteprima HTML usa la memoria locale del browser.
+
+Verifiche locali con `node tests/presets.js`, `node tests/beauty.js`, `node tests/studio.js` e `node tests/smoke.js`.
