@@ -1,10 +1,10 @@
-# Photo Studio Assistant · 0.8.0
+# Photo Studio Assistant · 0.9.0
 
 Prima implementazione UXP per Photoshop desktop, in italiano. Il pannello è in `uxp/`. Il file `mockup.html` resta una simulazione indipendente del progetto grafico.
 
 ## Installazione sperimentale
 
-Il file `releases/PhotoStudioAssistant-0.8.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
+Il file `releases/PhotoStudioAssistant-0.9.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
 
 Il CCX è stato confezionato localmente come archivio con manifest alla radice. La struttura ZIP è stata verificata, l’installazione tramite Creative Cloud non è stata collaudata. Adobe raccomanda UXP Developer Tool per il confezionamento ufficiale. Il comando è **Package** dal menu del plugin.
 
@@ -132,3 +132,13 @@ In Strumenti > Forma e pulizia apri Allungamento gambe. Delimita con una selezio
 Alterazione marionetta e Fluidifica preparano una copia con un livello composito avanzato. Apri il comando indicato nel menu Photoshop per completare l’intervento. Le operazioni usano gli appunti di sistema e possono sostituirne il contenuto.
 
 Test locali con `node tests/shape.js`. Il collaudo Photoshop su documento sintetico è descritto in `COLLAUDO-0.8.0.md`.
+
+## Effect Studio e Batch Export · 0.9.0
+
+In Strumenti > Effetti inserisci pioggia, polvere o luce su un livello separato. Regola opacità, scala e fusione. Il livello può essere spostato e mascherato in Photoshop.
+
+In Export scegli i documenti aperti, le impostazioni principali e le eventuali varianti social JPEG sRGB. Le dimensioni social indicano il lato lungo e mantengono le proporzioni. I nomi già presenti ricevono un numero progressivo. Il pulsante di interruzione ferma la coda dopo il file corrente. L’esito resta nel pannello durante la sessione.
+
+Un errore di salvataggio può lasciare un file incompleto nella cartella. Controlla gli errori riportati prima di consegnare i file. I preset Export salvano le impostazioni principali. Le varianti social si selezionano per ogni batch.
+
+Test con `node tests/batch.js` e `diagnostics/Verifica-Batch-Effetti.psjs`. Esiti in `COLLAUDO-0.9.0.md`.

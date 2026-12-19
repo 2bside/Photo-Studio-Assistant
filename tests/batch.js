@@ -1,0 +1,11 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const s=fs.readFileSync(path.join(__dirname,"../uxp/index.js"),"utf8"),ctx=vm.createContext({});
+vm.runInContext(s.slice(s.indexOf("const socialExports="),s.indexOf("async function exportOne(")),ctx);
+const run=x=>vm.runInContext(x,ctx);
+assert.equal(run('exportSettings({format:"JPEG",profile:"Mantieni originale",size:"1080",quality:"10",suffix:"_web"}).size'),1080);
+assert.throws(()=>run('exportSettings({format:"JPEG",profile:"Mantieni originale",size:50000,quality:10})'));
+assert.throws(()=>run('exportSettings({format:"JPEG",profile:"Mantieni originale",size:0,quality:10,suffix:"../a"})'));
+assert.equal(run('const used=new Set(["foto_web.jpg"]); outputName("Foto.NEF",{format:"JPEG",suffix:"_web"},used)'),"Foto_web_2.jpg");
+assert.equal(run('outputName("Foto.NEF",{format:"JPEG",suffix:"_web"},used)'),"Foto_web_3.jpg");
+assert.equal(run('outputName("Foto.NEF",{format:"PNG",suffix:""},used)'),"Foto.png");
+console.log("OK · piano batch, validazione e collisioni");

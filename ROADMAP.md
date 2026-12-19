@@ -41,3 +41,10 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Allungamento locale su rettangolo con sfumatura, allineamento e scala verticale regolabile.
 - Test sintetico Photoshop 2027 a 8 bit riuscito per preparazione avanzata, dimensioni e posizione del livello.
 - Restano da verificare qualità su fotografie reali, comandi manuali e interfaccia del pannello. Prossime attività consigliate sono effetti e gestione batch avanzata.
+
+## Avanzamento 0.9.0
+
+- Effect Studio con risorse locali, opacità, scala e fusione.
+- Batch Export con selezione documenti, varianti social, nomi univoci, report e interruzione tra file.
+- Prova sintetica Photoshop 2027 per inserimento effetto ed esportazione JPEG, PNG e TIFF riuscita.
+- Restano da verificare interfaccia installata, interruzione interattiva e batch su fotografie reali. Prossime attività sono integrazioni Adobe e collaudo di distribuzione.

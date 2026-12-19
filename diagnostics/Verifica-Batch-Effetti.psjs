@@ -1,0 +1,82 @@
+const {app,core,action,constants}=require("photoshop");
+const fs=require("uxp").storage.localFileSystem;
+function doc(){return app.activeDocument}
+async function modal(label,fn){return core.executeAsModal(async()=>fn(),{commandName:label})}
+async function play(cmd){const r=await action.batchPlay(cmd,{});for(const x of r)if(x._obj==="error")throw Error(x.message);return r}
+async function placeEffectEntry(d,entry,token,effect,opacity,blend,scale){
+  return modal("Effetto · "+effect,async()=>{
+    await play([{_obj:"placeEvent",null:{_path:token,_kind:"local"},freeTransformCenterState:{_enum:"quadCenterState",_value:"QCSAverage"}}]);
+    const layer=d.activeLayers[0];if(!layer)throw Error("Livello effetto non trovato.");
+    layer.name="PS · "+effect;layer.opacity=opacity;
+    if(blend==="Scolora")layer.blendMode=constants.BlendMode.SCREEN;
+    if(scale!==100)await layer.scale(scale,scale,constants.AnchorPosition.MIDDLECENTER);
+    return "Effetto inserito su livello separato. Rifinisci con una maschera.";
+  });
+}
+
+const socialExports=[
+  {label:"Social 1080",size:1080,suffix:"_social"},
+  {label:"Social 2048",size:2048,suffix:"_social2048"}
+];
+function exportSettings(data){
+  const format=data.format,profile=data.profile,size=Number(data.size||0),quality=Number(data.quality);
+  if(!["JPEG","PNG","TIFF"].includes(format)||!["Mantieni originale","sRGB IEC61966-2.1","Adobe RGB (1998)"].includes(profile))
+    throw Error("Formato o profilo non valido.");
+  if(!Number.isInteger(size)||size<0||size>30000||!Number.isInteger(quality)||quality<0||quality>12)throw Error("Dimensione o qualità non valida.");
+  const suffix=String(data.suffix||"");
+  if(/[\\/:*?"<>|\x00-\x1f]/.test(suffix)||suffix.length>80)throw Error("Suffisso non valido.");
+  return {format,profile,size,quality,suffix};
+}
+function outputName(title,settings,used){
+  const base=(String(title).replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|\x00-\x1f]/g,"_")||"foto")+settings.suffix;
+  const ext={JPEG:"jpg",PNG:"png",TIFF:"tif"}[settings.format];
+  let name=base+"."+ext,n=2;
+  while(used.has(name.toLowerCase()))name=base+"_"+n+++"."+ext;
+  used.add(name.toLowerCase());return name;
+}
+async function exportOne(source,settings,folder,name){
+  let copy;
+  await modal("Esporta "+source.title,async()=>{
+    copy=await source.duplicate("PS export · "+source.title,true);
+    if(!copy||copy.id===source.id)throw Error("Copia non valida.");
+    try{
+      if(settings.size){
+        const f=settings.size/Math.max(copy.width,copy.height);
+        await copy.resizeImage(Math.max(1,Math.round(copy.width*f)),Math.max(1,Math.round(copy.height*f)));
+      }
+      if(settings.profile!=="Mantieni originale")
+        await copy.convertProfile(settings.profile,constants.Intent.RELATIVECOLORIMETRIC,true,true);
+      const file=await folder.createFile(name,{overwrite:false});
+      if(settings.format==="JPEG")await copy.saveAs.jpg(file,{quality:settings.quality,embedColorProfile:true},true);
+      else if(settings.format==="PNG")await copy.saveAs.png(file,{},true);
+      else{
+        const token=fs.createSessionToken(file);
+        await play([{_obj:"save",_options:{dialogOptions:"silent"},as:{_obj:"TIFF",byteOrder:{_enum:"platform",_value:"IBMPC"},LZWCompression:true,layerCompression:{_enum:"encoding",_value:"zip"},layers:false,embedColorProfile:true},in:{_path:token,_kind:"local"},copy:true,lowerCase:true}]);
+      }
+    }finally{if(copy)await copy.closeWithoutSaving()}
+  });
+}
+
+const results=[];let stage="campione";
+try{
+ const folder=await (await fs.getTemporaryFolder()).createFolder("PSA-batch-"+Date.now());
+ let d;
+ await modal("Documento test",async()=>{d=await app.createDocument({name:"PSA batch test",width:512,height:384,resolution:72,mode:"RGBColorMode",fill:"white"})});
+ const asset=await folder.createFile("texture.png");
+ await modal("Prepara risorsa",async()=>d.saveAs.png(asset,{},true));
+ stage="effetto";
+ await placeEffectEntry(d,asset,fs.createSessionToken(asset),"test",65,"Scolora",110);
+ const layer=d.activeLayers[0];results.push("Effetto · "+layer.name+" · opacità "+layer.opacity);
+ stage="export";
+ const used=new Set();
+ for(const format of ["JPEG","PNG","TIFF"]){
+   const cfg=exportSettings({format,profile:"sRGB IEC61966-2.1",size:256,quality:10,suffix:"_test"});
+   const name=outputName("Foto.psd",cfg,used);
+   await exportOne(d,cfg,folder,name);
+   results.push(format+" · "+name);
+ }
+ const entries=await folder.getEntries();
+ if(entries.length!==4)throw Error("Numero file inatteso "+entries.length);
+ results.push("File presenti · "+entries.length);
+}catch(e){results.push("ERRORE "+stage+" · "+String(e.message||e))}
+await core.showAlert("Effetti e batch · "+results.join("\n")+"\nDocumenti e file temporanei di prova conservati.");

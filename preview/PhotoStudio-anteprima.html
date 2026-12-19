@@ -110,7 +110,7 @@ h1 { font-size:18px }
   <header class="masthead">
     <div class="brand-mark">PS</div>
     <div class="brand-block"><div class="brand">Photo Studio</div><div class="sub">ASSISTANT</div></div>
-    <div class="version">0.8.0</div>
+    <div class="version">0.9.0</div>
   </header>
   <div id="doc" class="document">Verifica documento…</div>
   <nav id="nav" aria-label="Sezioni"></nav>
@@ -814,7 +814,41 @@ function renderShapeStudio(v,t,back){
   c.appendChild(button(legs?"Crea copia e allunga":"Prepara copia avanzata",()=>runSafe(()=>shapeCopy(t[1],percent,feather)),"primary"));
   if(!legs)c.appendChild(el("p","muted",t[4]));
 }
+async function placeEffect(effect,opacity,blend,scale){
+  const d=doc();
+  if(!["pioggia","polvere","luce"].includes(effect)||!["Normale","Scolora"].includes(blend))throw Error("Effetto non valido.");
+  if(!Number.isFinite(opacity)||opacity<0||opacity>100||!Number.isFinite(scale)||scale<50||scale>150)throw Error("Valori effetto non validi.");
+  const entry=await fs.getEntryWithUrl("plugin:/assets/"+effect+".png"),token=fs.createSessionToken(entry);
+  return placeEffectEntry(d,entry,token,effect,opacity,blend,scale);
+}
+async function placeEffectEntry(d,entry,token,effect,opacity,blend,scale){
+  return modal("Effetto · "+effect,async()=>{
+    await play([{_obj:"placeEvent",null:{_path:token,_kind:"local"},freeTransformCenterState:{_enum:"quadCenterState",_value:"QCSAverage"}}]);
+    const layer=d.activeLayers[0];if(!layer)throw Error("Livello effetto non trovato.");
+    layer.name="PS · "+effect;layer.opacity=opacity;
+    if(blend==="Scolora")layer.blendMode=constants.BlendMode.SCREEN;
+    if(scale!==100)await layer.scale(scale,scale,constants.AnchorPosition.MIDDLECENTER);
+    return "Effetto inserito su livello separato. Rifinisci con una maschera.";
+  });
+}
+function renderEffectStudio(v,t,back){
+  v.appendChild(button("← Strumenti",back,"back"));
+  section(v,"Effect Studio","EFFETTI");
+  v.appendChild(el("p","intro","Inserisci una texture locale su un livello modificabile."));
+  const c=el("div","card");v.appendChild(c);
+  function select(label,values){c.appendChild(el("label","",label));const n=el("select");
+    values.forEach(x=>{const o=el("option","",x);o.value=x;n.appendChild(o)});n.value=values[0];c.appendChild(n);return n}
+  const effect=select("Effetto",["pioggia","polvere","luce"]),blend=select("Fusione",["Scolora","Normale"]);
+  effect.value=t[1]==="Luce e flare"?"luce":"pioggia";
+  function range(label,min,max,start){const l=el("label","range-label",label+" · "+start),i=el("input");
+    i.type="range";i.min=String(min);i.max=String(max);i.value=String(start);
+    i.oninput=()=>l.textContent=label+" · "+i.value;c.appendChild(l);c.appendChild(i);return i}
+  const opacity=range("Opacità %",0,100,65),scale=range("Scala %",50,150,100);
+  v.appendChild(el("div","guide","L’effetto viene centrato sul documento. Sposta il livello o aggiungi una maschera per limitarlo a una zona."));
+  v.appendChild(button("Inserisci effetto",()=>runSafe(()=>placeEffect(effect.value,Number(opacity.value),blend.value,Number(scale.value))),"primary"));
+}
 function renderTool(v,t){
+  if(t[3]==="effect"){renderEffectStudio(v,t,()=>{chosen=null;render()});return}
   if(t[3]==="shape"){renderShapeStudio(v,t,()=>{chosen=null;render()});return}
   if(["beauty","masked","teeth"].includes(t[3])){
     renderBeautyStudio(v,t,()=>{chosen=null;render()});return
@@ -1129,68 +1163,100 @@ async function analyze(d){
     return "Analisi completata sul campione selezionato. Verifica istogramma e misure.";
   }finally{if(pix)pix.imageData.dispose();if(sel)sel.imageData.dispose()}
 }
+// Batch plans are built before any output files are created.
+const socialExports=[
+  {label:"Social 1080",size:1080,suffix:"_social"},
+  {label:"Social 2048",size:2048,suffix:"_social2048"}
+];
+function exportSettings(data){
+  const format=data.format,profile=data.profile,size=Number(data.size||0),quality=Number(data.quality);
+  if(!["JPEG","PNG","TIFF"].includes(format)||!["Mantieni originale","sRGB IEC61966-2.1","Adobe RGB (1998)"].includes(profile))
+    throw Error("Formato o profilo non valido.");
+  if(!Number.isInteger(size)||size<0||size>30000||!Number.isInteger(quality)||quality<0||quality>12)throw Error("Dimensione o qualità non valida.");
+  const suffix=String(data.suffix||"");
+  if(/[\\/:*?"<>|\x00-\x1f]/.test(suffix)||suffix.length>80)throw Error("Suffisso non valido.");
+  return {format,profile,size,quality,suffix};
+}
+function outputName(title,settings,used){
+  const base=(String(title).replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|\x00-\x1f]/g,"_")||"foto")+settings.suffix;
+  const ext={JPEG:"jpg",PNG:"png",TIFF:"tif"}[settings.format];
+  let name=base+"."+ext,n=2;
+  while(used.has(name.toLowerCase()))name=base+"_"+n+++"."+ext;
+  used.add(name.toLowerCase());return name;
+}
+async function exportOne(source,settings,folder,name){
+  let copy;
+  await modal("Esporta "+source.title,async()=>{
+    copy=await source.duplicate("PS export · "+source.title,true);
+    if(!copy||copy.id===source.id)throw Error("Copia non valida.");
+    try{
+      if(settings.size){
+        const f=settings.size/Math.max(copy.width,copy.height);
+        await copy.resizeImage(Math.max(1,Math.round(copy.width*f)),Math.max(1,Math.round(copy.height*f)));
+      }
+      if(settings.profile!=="Mantieni originale")
+        await copy.convertProfile(settings.profile,constants.Intent.RELATIVECOLORIMETRIC,true,true);
+      const file=await folder.createFile(name,{overwrite:false});
+      if(settings.format==="JPEG")await copy.saveAs.jpg(file,{quality:settings.quality,embedColorProfile:true},true);
+      else if(settings.format==="PNG")await copy.saveAs.png(file,{},true);
+      else{
+        const token=fs.createSessionToken(file);
+        await play([{_obj:"save",_options:{dialogOptions:"silent"},as:{_obj:"TIFF",byteOrder:{_enum:"platform",_value:"IBMPC"},LZWCompression:true,layerCompression:{_enum:"encoding",_value:"zip"},layers:false,embedColorProfile:true},in:{_path:token,_kind:"local"},copy:true,lowerCase:true}]);
+      }
+    }finally{if(copy)await copy.closeWithoutSaving()}
+  });
+}
+let batchState=null,lastBatchReport=[];
 function renderExport(v){
-  v.appendChild(el("div","eyebrow","OUTPUT"));
-  v.appendChild(el("h1","","Batch Export"));
-  v.appendChild(el("p","muted","Esporta copie dei documenti aperti. Gli originali restano aperti e invariati."));
+  section(v,"Batch Export","OUTPUT");
+  v.appendChild(el("p","muted","Esporta copie dei documenti aperti in una o più varianti."));
   const c=el("div","card");v.appendChild(c);
-  function select(label,values){
-    c.appendChild(el("label","",label));const s=el("select");
-    values.forEach(x=>{const o=el("option","",x);o.value=x;s.appendChild(o)});c.appendChild(s);return s;
-  }
-  const format=select("Formato",["JPEG","PNG","TIFF"]);
-  const profile=select("Profilo di destinazione",["Mantieni originale","sRGB IEC61966-2.1","Adobe RGB (1998)"]);
-  const size=el("input");size.type="number";size.placeholder="Originale";size.value="";
-  c.appendChild(el("label","","Lato lungo in pixel · facoltativo"));c.appendChild(size);
-  const suffix=el("input");suffix.value="_export";c.appendChild(el("label","","Suffisso nome"));c.appendChild(suffix);
-  const quality=el("input");quality.type="number";quality.value="10";c.appendChild(el("label","","Qualità JPEG · 0–12"));c.appendChild(quality);
+  function select(label,values){c.appendChild(el("label","",label));const s=el("select");
+    values.forEach(x=>{const o=el("option","",x);o.value=x;s.appendChild(o)});s.value=values[0];c.appendChild(s);return s}
+  function input(label,value,type){c.appendChild(el("label","",label));const i=el("input");i.type=type||"text";i.value=value;c.appendChild(i);return i}
+  const format=select("Formato principale",["JPEG","PNG","TIFF"]);
+  const profile=select("Profilo",["Mantieni originale","sRGB IEC61966-2.1","Adobe RGB (1998)"]);
+  const size=input("Lato lungo px · 0 = originale","0","number");
+  const suffix=input("Suffisso","_export"),quality=input("Qualità JPEG · 0–12","10","number");
   const read=()=>({format:format.value,profile:profile.value,size:size.value,quality:quality.value,suffix:suffix.value});
-  presetControls(v,"Export",read,data=>{format.value=data.format;profile.value=data.profile;size.value=data.size?String(data.size):"";quality.value=String(data.quality);suffix.value=data.suffix});
-  v.appendChild(el("div","guide","1. Apri i documenti da esportare. 2. Scegli le impostazioni. 3. Seleziona una cartella. I nomi già presenti vengono conservati."));
+  presetControls(v,"Export",read,data=>{format.value=data.format;profile.value=data.profile;size.value=String(data.size);quality.value=String(data.quality);suffix.value=data.suffix});
+  const variants=el("div","card");v.appendChild(variants);variants.appendChild(el("h2","","Varianti social"));
+  function check(parent,label,checked){const l=el("label","",label+" "),i=el("input");i.type="checkbox";i.checked=checked;i.style.width="auto";l.appendChild(i);parent.appendChild(l);return i}
+  const extra=socialExports.map(x=>check(variants,x.label+" · JPEG sRGB",false));
+  variants.appendChild(el("p","muted","Le varianti mantengono le proporzioni. Nessun ritaglio automatico."));
+  const docsCard=el("div","card");v.appendChild(docsCard);docsCard.appendChild(el("h2","","Documenti aperti"));
+  const docs=Array.from(app.documents),chosenDocs=docs.map(d=>check(docsCard,d.title,true));
+  if(!docs.length)docsCard.appendChild(el("p","muted","Apri documenti e aggiorna il pannello."));
+  const report=el("div","card");
+  function showReport(){report.innerHTML="";report.appendChild(el("h2","","Esito batch"));
+    lastBatchReport.forEach(x=>report.appendChild(el("p","metric-line",x)))}
+  const stop=button("Interrompi dopo il file corrente",()=>{if(batchState){batchState.cancel=true;status("Interruzione richiesta.")}},"secondary");
+  v.appendChild(el("div","guide","Scegli documenti e varianti, poi seleziona la cartella di destinazione. I file esistenti vengono conservati."));
   v.appendChild(button("Scegli cartella ed esporta",()=>runSafe(async()=>{
-    const docs=Array.from(app.documents);
-    if(!docs.length)throw Error("Apri almeno un documento.");
-    const long=Number(size.value||0),q=Number(quality.value);
-    if(!Number.isInteger(long)||long<0||long>30000)throw Error("Inserisci un lato valido tra 1 e 30000 px.");
-    if(!Number.isInteger(q)||q<0||q>12)throw Error("La qualità JPEG deve essere tra 0 e 12.");
-    const tail=suffix.value;
-    if(/[\\/:*?"<>|]/.test(tail))throw Error("Il suffisso contiene caratteri non validi.");
+    const sources=docs.filter((d,i)=>chosenDocs[i].checked);
+    if(!sources.length)throw Error("Seleziona almeno un documento.");
+    const configs=[exportSettings(read()),...socialExports.filter((x,i)=>extra[i].checked).map(x=>exportSettings({format:"JPEG",profile:"sRGB IEC61966-2.1",size:x.size,suffix:x.suffix,quality:10}))];
     const folder=await fs.getFolder();if(!folder)return "Esportazione annullata.";
-    const ext=({JPEG:"jpg",PNG:"png",TIFF:"tif"})[format.value];
-    const entries=await folder.getEntries(), used=new Set(entries.map(e=>e.name.toLowerCase()));
-    const errors=[];let ok=0;
-    for(const source of docs){
-      let copy;
-      const base=source.title.replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|]/g,"_")+tail;
-      let name=base+"."+ext,n=2;
-      while(used.has(name.toLowerCase()))name=base+"_"+n+++"."+ext;
-      try{
-        await modal("Esporta "+source.title,async()=>{
-          copy=await source.duplicate("PS export · "+base,true);
-          try{
-            if(long){
-              const factor=long/Math.max(copy.width,copy.height);
-              await copy.resizeImage(Math.max(1,Math.round(copy.width*factor)),Math.max(1,Math.round(copy.height*factor)));
-            }
-            if(profile.value!=="Mantieni originale")
-              await copy.convertProfile(profile.value,constants.Intent.RELATIVECOLORIMETRIC,true,true);
-            const file=await folder.createFile(name,{overwrite:false});used.add(name.toLowerCase());
-            if(ext==="jpg")await copy.saveAs.jpg(file,{quality:q,embedColorProfile:true},true);
-            else if(ext==="png")await copy.saveAs.png(file,{},true);
-            else {
-              const token=require("uxp").storage.localFileSystem.createSessionToken(file);
-              await play([{_obj:"save",_options:{dialogOptions:"silent"},as:{_obj:"TIFF",byteOrder:{_enum:"platform",_value:"IBMPC"},LZWCompression:true,layerCompression:{_enum:"encoding",_value:"zip"},layers:false,embedColorProfile:true},in:{_path:token,_kind:"local"},copy:true,lowerCase:true}]);
-            }
-          }finally{if(copy){await copy.closeWithoutSaving();copy=null}}
-        });
-        ok++;
-      }catch(e){errors.push(source.title+": "+String(e.message||e))}
-    }
-    return "Esportati "+ok+" / "+docs.length+(errors.length?"\nErrori:\n"+errors.join("\n"):"");
+    const used=new Set((await folder.getEntries()).map(e=>e.name.toLowerCase()));
+    const jobs=[];for(const source of sources)for(const settings of configs)
+      jobs.push({source,settings,name:outputName(source.title,settings,used)});
+    batchState={cancel:false};lastBatchReport=[];showReport();let ok=0;
+    try{
+      for(let i=0;i<jobs.length;i++){
+        if(batchState.cancel)break;
+        const j=jobs[i];status("Esportazione "+(i+1)+" / "+jobs.length+" · "+j.name);
+        try{await exportOne(j.source,j.settings,folder,j.name);ok++;lastBatchReport.push("OK · "+j.name)}
+        catch(e){lastBatchReport.push("Errore · "+j.name+" · "+String(e.message||e))}
+        showReport();
+      }
+      const skipped=jobs.length-lastBatchReport.length;
+      return "Esportati "+ok+" / "+jobs.length+(skipped?" · interrotti "+skipped:"")+" · consulta Esito batch.";
+    }finally{batchState=null}
   }),"primary"));
+  v.appendChild(stop);v.appendChild(report);showReport();
 }
 $("scrollTop").onclick=()=>{$("panelScroll").scrollTop=0};
-$("refresh").onclick=()=>{refresh();status("Documento aggiornato.")};
+$("refresh").onclick=()=>{if(page==="Export"&&!busy)render();else refresh();status("Documento aggiornato.")};
 render();
 
 loadPresets().then(()=>{if(!busy)render()});
