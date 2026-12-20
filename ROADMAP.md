@@ -87,3 +87,10 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Schede su due righe e scorrimento indipendente.
 - Navigazione disponibile durante l’elaborazione e promemoria per operazioni lente.
 - Test di navigazione simulata e pacchetto locale verificati.
+
+## 0.12.0 · Guide contestuali localizzate
+
+- Guide passo passo per tutti gli strumenti e per l’esportazione.
+- Rilevamento della lingua UXP e percorsi in sei lingue, con fallback inglese.
+- Verifica automatica di copertura, percorsi e fallback.
+- Da verificare in Photoshop con installazioni nelle diverse lingue e con le versioni che espongono funzioni Adobe recenti.

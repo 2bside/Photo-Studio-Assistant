@@ -191,3 +191,11 @@ button:disabled { opacity:.5; cursor:default }
   background:var(--surface); border:1px solid var(--line) }
 #status.error { border-color:#865349 }
 #panelScroll { display:block }
+
+.action-guide { display:block; background:#283831; border:1px solid #40574a;
+  border-radius:8px; padding:9px; margin:9px 0 12px }
+.action-guide-step { display:block; border-top:1px solid #40574a; padding:6px 0 }
+.action-guide-step strong { display:block; font-size:12px; line-height:1.4; font-weight:600 }
+.menu-path { display:block; color:var(--accent); background:#222d28; border-radius:4px;
+  padding:4px 6px; margin-top:4px; font-size:11px; white-space:normal; word-break:break-word }
+.flow-hint { color:var(--muted); font-size:11px; margin:2px 6px 8px; word-break:break-word }

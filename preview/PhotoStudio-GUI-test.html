@@ -193,6 +193,14 @@ button:disabled { opacity:.5; cursor:default }
   background:var(--surface); border:1px solid var(--line) }
 #status.error { border-color:#865349 }
 #panelScroll { display:block }
+
+.action-guide { display:block; background:#283831; border:1px solid #40574a;
+  border-radius:8px; padding:9px; margin:9px 0 12px }
+.action-guide-step { display:block; border-top:1px solid #40574a; padding:6px 0 }
+.action-guide-step strong { display:block; font-size:12px; line-height:1.4; font-weight:600 }
+.menu-path { display:block; color:var(--accent); background:#222d28; border-radius:4px;
+  padding:4px 6px; margin-top:4px; font-size:11px; white-space:normal; word-break:break-word }
+.flow-hint { color:var(--muted); font-size:11px; margin:2px 6px 8px; word-break:break-word }
 </style></head>
 <body><div style="background:#503d20;color:#fff;padding:3px 8px;font:11px system-ui">Anteprima · Photoshop simulato</div>
 <div id="panelShell">
@@ -200,7 +208,7 @@ button:disabled { opacity:.5; cursor:default }
     <div class="masthead">
       <div class="brand-mark">PS</div>
       <div class="brand-block"><div class="brand">Photo Studio</div><div class="sub">ASSISTANT</div></div>
-      <div class="version">0.11.2</div>
+      <div class="version">0.12.0</div>
     </div>
     <div class="document"><div id="doc">Verifica documento…</div><div id="docMeta"></div></div>
     <div id="nav" aria-label="Sezioni"></div>
@@ -220,8 +228,195 @@ window.require=name=>name==="photoshop"?previewPs:{storage:{localFileSystem:{
  getDataFolder:async()=>({getEntries:async()=>[]})}},entrypoints:{setup(){}}};
 
 const {app, core, action, constants, imaging} = require("photoshop");
-const fs = require("uxp").storage.localFileSystem;
+const uxp = require("uxp");
+const fs = uxp.storage.localFileSystem;
 const $ = id => document.getElementById(id);
+// Photoshop's host locale controls the guide language and menu labels.
+const guideLanguages=["it","en","fr","de","es","pt"];
+const guideLanguageNames=["Italiano","English","Français","Deutsch","Español","Português"];
+function guideLanguage(locale){
+  const code=String(locale||"").toLowerCase().split(/[-_]/)[0];
+  return {index:guideLanguages.includes(code)?guideLanguages.indexOf(code):1,
+    supported:guideLanguages.includes(code),locale:String(locale||"—")};
+}
+const guideLocale=guideLanguage(uxp.host&&uxp.host.uiLocale);
+const menuWords={
+  window:["Finestra","Window","Fenêtre","Fenster","Ventana","Janela"],
+  layers:["Livelli","Layers","Calques","Ebenen","Capas","Camadas"],
+  properties:["Proprietà","Properties","Propriétés","Eigenschaften","Propiedades","Propriedades"],
+  edit:["Modifica","Edit","Édition","Bearbeiten","Edición","Editar"],
+  filter:["Filtro","Filter","Filtre","Filter","Filtro","Filtro"],
+  select:["Selezione","Select","Sélection","Auswahl","Selección","Selecionar"],
+  image:["Immagine","Image","Image","Bild","Imagen","Imagem"],
+  workspace:["Area di lavoro","Workspace","Espace de travail","Arbeitsbereich","Espacio de trabajo","Espaço de trabalho"],
+  newWorkspace:["Nuova area di lavoro","New Workspace","Nouvel espace de travail","Neuer Arbeitsbereich","Nuevo espacio de trabajo","Novo espaço de trabalho"],
+  smart:["Converti in oggetto avanzato","Convert to Smart Object","Convertir en objet dynamique","In Smartobjekt konvertieren","Convertir en objeto inteligente","Converter em Objeto Inteligente"],
+  raw:["Filtro Camera Raw","Camera Raw Filter","Filtre Camera Raw","Camera Raw-Filter","Filtro de Camera Raw","Filtro do Camera Raw"],
+  neural:["Filtri neurali","Neural Filters","Filtres neuronaux","Neural Filters","Filtros neuronales","Filtros neurais"],
+  puppet:["Alterazione marionetta","Puppet Warp","Déformation de la marionnette","Marionetten-Verformung","Deformación de posición libre","Deformação de marionete"],
+  liquify:["Fluidifica","Liquify","Fluidité","Verflüssigen","Licuar","Dissolver"],
+  perspective:["Alterazione prospettica","Perspective Warp","Déformation de perspective","Perspektivische Verformung","Deformación de perspectiva","Deformação de perspectiva"],
+  vanishing:["Fuoco prospettico","Vanishing Point","Point de fuite","Fluchtpunkt","Punto de fuga","Ponto de fuga"],
+  refine:["Seleziona e maschera","Select and Mask","Sélectionner et masquer","Auswählen und maskieren","Seleccionar y aplicar máscara","Selecionar e mascarar"],
+  subject:["Soggetto","Subject","Sujet","Motiv","Sujeto","Assunto"],
+  deselect:["Deseleziona","Deselect","Désélectionner","Auswahl aufheben","Deseleccionar","Desmarcar"],
+  all:["Tutto","All","Tout sélectionner","Alles auswählen","Todo","Tudo"],
+  levels:["Nuovo livello di regolazione","New Adjustment Layer","Nouveau calque de réglage","Neue Einstellungsebene","Nueva capa de ajuste","Nova camada de ajuste"],
+  curves:["Curve","Curves","Courbes","Gradationskurven","Curvas","Curvas"],
+  hue:["Tonalità/saturazione","Hue/Saturation","Teinte/Saturation","Farbton/Sättigung","Tono/saturación","Matiz/Saturação"],
+  brightness:["Luminosità/contrasto","Brightness/Contrast","Luminosité/Contraste","Helligkeit/Kontrast","Brillo/contraste","Brilho/Contraste"],
+  mask:["Maschera di livello","Layer Mask","Masque de fusion","Ebenenmaske","Máscara de capa","Máscara de camada"],
+  reveal:["Mostra selezione","Reveal Selection","Faire apparaître la sélection","Auswahl einblenden","Descubrir selección","Revelar seleção"],
+  brush:["Pennello","Brush","Pinceau","Pinsel","Pincel","Pincel"],
+  lasso:["Lazo","Lasso","Lasso","Lasso","Lazo","Laço"],
+  marquee:["Selezione rettangolare","Rectangular Marquee","Rectangle de sélection","Auswahlrechteck","Marco rectangular","Letreiro retangular"],
+  remove:["Rimuovi","Remove Tool","Outil Supprimer","Entfernen-Werkzeug","Herramienta Quitar","Ferramenta Remover"],
+  healing:["Pennello correttivo","Healing Brush","Correcteur","Reparatur-Pinsel","Pincel corrector","Pincel de recuperação"],
+  clone:["Timbro clone","Clone Stamp","Tampon de duplication","Kopierstempel","Tampón de clonar","Carimbo"],
+  sharpen:["Nitidezza avanzata","Smart Sharpen","Netteté optimisée","Selektiver Scharfzeichner","Enfoque suavizado","Nitidez inteligente"],
+  sharpenGroup:["Nitidezza","Sharpen","Netteté","Scharfzeichnungsfilter","Enfocar","Nitidez"],
+  noise:["Disturbo","Noise","Bruit","Rauschfilter","Ruido","Ruído"],
+  reduce:["Riduzione disturbo","Reduce Noise","Réduction du bruit","Rauschen reduzieren","Reducir ruido","Reduzir ruído"],
+  transform:["Trasformazione libera","Free Transform","Transformation manuelle","Frei transformieren","Transformación libre","Transformação livre"],
+  file:["File","File","Fichier","Datei","Archivo","Arquivo"],
+  export:["Esporta","Export","Exportation","Exportieren","Exportar","Exportar"],
+  saveWeb:["Esporta come","Export As","Exporter sous","Exportieren als","Exportar como","Exportar como"],
+  options:["Barra delle opzioni","Options bar","Barre d’options","Optionsleiste","Barra de opciones","Barra de opções"],
+  toolbar:["Barra degli strumenti","Toolbar","Barre d’outils","Werkzeugleiste","Barra de herramientas","Barra de ferramentas"],
+  contextual:["Barra delle attività contestuali","Contextual Task Bar","Barre des tâches contextuelle","Kontextbezogene Taskleiste","Barra de tareas contextual","Barra de tarefas contextual"],
+  show:["Mostra","Show","Afficher","Einblenden","Mostrar","Mostrar"]
+};
+const guidePhrases={
+  source:["Apri la foto e seleziona il livello da usare.","Open the photo and select the layer to use.","Ouvrez la photo et sélectionnez le calque.","Öffnen Sie das Foto und wählen Sie die Ebene.","Abre la foto y selecciona la capa.","Abra a foto e selecione a camada."],
+  area:["Delimita la zona sulla foto, lasciando un piccolo margine.","Outline the area in the photo, leaving a small margin.","Délimitez la zone avec une petite marge.","Markieren Sie den Bereich mit etwas Rand.","Delimita la zona dejando un pequeño margen.","Delimite a área deixando uma pequena margem."],
+  sample:["Seleziona un piccolo campione del colore e premi Aggiungi campione. Ripeti per altre tonalità.","Select a small color sample and press Aggiungi campione. Repeat for other tones.","Sélectionnez un petit échantillon et appuyez sur Aggiungi campione. Répétez pour les autres tons.","Wählen Sie eine kleine Farbprobe und drücken Sie Aggiungi campione. Wiederholen Sie dies für weitere Töne.","Selecciona una pequeña muestra y pulsa Aggiungi campione. Repite para otros tonos.","Selecione uma pequena amostra e pressione Aggiungi campione. Repita para outros tons."],
+  beauty:["Dopo i campioni premi Calcola selezione. Controlla i bordi prima di applicare.","After sampling, press Calcola selezione. Check edges before applying.","Après les échantillons, appuyez sur Calcola selezione. Vérifiez les bords.","Drücken Sie nach den Farbproben Calcola selezione. Prüfen Sie die Ränder.","Tras muestrear, pulsa Calcola selezione. Revisa los bordes.","Após as amostras, pressione Calcola selezione. Verifique as bordas."],
+  adjust:["Regola i valori nel pannello e premi il pulsante di applicazione.","Adjust the panel values and press its apply button.","Réglez les valeurs du panneau puis lancez l’application.","Passen Sie die Werte an und starten Sie die Anwendung.","Ajusta los valores del panel y pulsa aplicar.","Ajuste os valores do painel e pressione aplicar."],
+  check:["Controlla il risultato al 100% e regola l’opacità del livello se necessario.","Inspect at 100% and adjust layer opacity if needed.","Vérifiez à 100 % et ajustez l’opacité du calque si nécessaire.","Prüfen Sie bei 100 % und ändern Sie bei Bedarf die Ebenendeckkraft.","Revisa al 100 % y ajusta la opacidad de la capa si hace falta.","Confira a 100% e ajuste a opacidade da camada se necessário."],
+  neutral:["Nello sviluppo Camera Raw usa il contagocce su un riferimento neutro, poi regola esposizione e temperatura.","In Camera Raw, use the white balance eyedropper on a neutral reference, then adjust exposure and temperature.","Dans Camera Raw, utilisez la pipette sur une référence neutre, puis réglez exposition et température.","Nutzen Sie in Camera Raw die Pipette auf einem neutralen Punkt und passen Sie Belichtung und Temperatur an.","En Camera Raw usa el cuentagotas en una referencia neutra y ajusta exposición y temperatura.","No Camera Raw use o conta-gotas em uma referência neutra e ajuste exposição e temperatura."],
+  copy:["Premi Prepara copia o crea la copia proposta dal pannello. Lavora sulla copia.","Prepare the copy using the panel. Work on that copy.","Préparez la copie depuis le panneau et travaillez dessus.","Erstellen Sie die Kopie im Panel und bearbeiten Sie diese.","Prepara la copia desde el panel y trabaja sobre ella.","Prepare a cópia pelo painel e trabalhe nela."],
+  menu:["Apri il comando indicato nel menu di Photoshop.","Open the indicated Photoshop command.","Ouvrez la commande indiquée dans Photoshop.","Öffnen Sie den angegebenen Photoshop-Befehl.","Abre el comando indicado en Photoshop.","Abra o comando indicado no Photoshop."],
+  confirm:["Controlla l’anteprima e conferma nella finestra di Photoshop.","Check the preview and confirm in the Photoshop dialog.","Vérifiez l’aperçu et validez dans Photoshop.","Prüfen Sie die Vorschau und bestätigen Sie in Photoshop.","Revisa la vista previa y confirma en Photoshop.","Confira a prévia e confirme no Photoshop."],
+  layer:["Apri Livelli e seleziona il livello da modificare.","Open Layers and select the layer to edit.","Ouvrez Calques et sélectionnez le calque à modifier.","Öffnen Sie Ebenen und wählen Sie die zu bearbeitende Ebene.","Abre Capas y selecciona la capa que vas a editar.","Abra Camadas e selecione a camada a editar."],
+  paint:["Seleziona la maschera e dipingi in bianco a basso flusso sulle zone interessate.","Select the mask and paint white at low flow on the areas to adjust.","Sélectionnez le masque et peignez en blanc à faible flux sur les zones voulues.","Wählen Sie die Maske und malen Sie mit Weiß bei geringem Fluss.","Selecciona la máscara y pinta en blanco con flujo bajo.","Selecione a máscara e pinte de branco com fluxo baixo."],
+  skin:["Seleziona con il lazo una zona di pelle uniforme, evitando occhi, capelli e labbra.","Lasso a representative skin area, avoiding eyes, hair and lips.","Sélectionnez une zone de peau au lasso, sans yeux, cheveux ni lèvres.","Markieren Sie Haut mit dem Lasso und meiden Sie Augen, Haare und Lippen.","Selecciona piel con el lazo evitando ojos, pelo y labios.","Selecione pele com o laço evitando olhos, cabelo e lábios."],
+  analyze:["Premi Analizza selezione e leggi le misure indicative. Ripeti su altre zone.","Press Analizza selezione and review the indicative measurements. Repeat on other areas.","Appuyez sur Analizza selezione et consultez les mesures indicatives. Répétez ailleurs.","Drücken Sie Analizza selezione und prüfen Sie die Richtwerte. Wiederholen Sie es an anderen Stellen.","Pulsa Analizza selezione y revisa las medidas orientativas. Repite en otras zonas.","Pressione Analizza selezione e confira as medidas indicativas. Repita em outras áreas."],
+  deselect:["Deseleziona tutto per lavorare sull’intera foto.","Deselect to work on the entire photo.","Désélectionnez pour travailler sur toute la photo.","Heben Sie die Auswahl für das gesamte Foto auf.","Deselecciona para trabajar sobre toda la foto.","Desmarque para trabalhar na foto inteira."],
+  selectSubject:["Seleziona il soggetto e controlla i bordi. Crea la maschera dal pannello.","Select the subject and check edges. Create the mask from the panel.","Sélectionnez le sujet et vérifiez les bords. Créez le masque depuis le panneau.","Wählen Sie das Motiv und prüfen Sie die Ränder. Erstellen Sie die Maske im Panel.","Selecciona el sujeto y revisa los bordes. Crea la máscara desde el panel.","Selecione o assunto e confira as bordas. Crie a máscara no painel."],
+  shadow:["Seleziona la zona di contatto sotto il prodotto e il suo livello separato. Crea l’ombra.","Select the contact area under the product and its separate layer. Create the shadow.","Sélectionnez la zone de contact et le calque du produit. Créez l’ombre.","Markieren Sie den Kontaktbereich und wählen Sie die Motivebene. Erstellen Sie den Schatten.","Selecciona el área de contacto y la capa del producto. Crea la sombra.","Selecione a área de contato e a camada do produto. Crie a sombra."],
+  effect:["Scegli la risorsa, imposta scala e opacità, poi inseriscila su un livello separato.","Choose the resource, set scale and opacity, then place it on a separate layer.","Choisissez la ressource, réglez l’échelle et l’opacité, puis placez-la sur un calque.","Wählen Sie die Ressource, stellen Sie Skalierung und Deckkraft ein und platzieren Sie sie auf einer Ebene.","Elige el recurso, ajusta escala y opacidad e insértalo en una capa separada.","Escolha o recurso, ajuste escala e opacidade e insira em uma camada separada."],
+  export:["Seleziona documenti, formato, profilo e dimensioni. Scegli la cartella di destinazione.","Choose documents, format, profile and dimensions. Select the destination folder.","Choisissez documents, format, profil et dimensions. Sélectionnez le dossier de destination.","Wählen Sie Dokumente, Format, Profil und Größe. Wählen Sie den Zielordner.","Elige documentos, formato, perfil y tamaño. Selecciona la carpeta de destino.","Escolha documentos, formato, perfil e tamanho. Selecione a pasta de destino."],
+  report:["Controlla l’esito per file. Riprova solo quelli falliti se necessario.","Review each file’s result. Retry failed files if needed.","Vérifiez le résultat de chaque fichier. Relancez les échecs si nécessaire.","Prüfen Sie das Ergebnis je Datei. Wiederholen Sie bei Bedarf fehlgeschlagene Dateien.","Revisa el resultado de cada archivo. Reintenta los fallidos si hace falta.","Confira o resultado de cada arquivo. Repita os que falharam se necessário."],
+  frequency:["Scegli il raggio e crea la copia frequenze. Verifica tono e texture sui due livelli.","Choose a radius and create the frequency copy. Check tone and texture on the two layers.","Choisissez le rayon et créez la copie de fréquences. Vérifiez ton et texture sur les deux calques.","Wählen Sie den Radius und erstellen Sie die Frequenzkopie. Prüfen Sie Ton und Textur auf beiden Ebenen.","Elige el radio y crea la copia de frecuencias. Revisa tono y textura en las dos capas.","Escolha o raio e crie a cópia de frequências. Confira tom e textura nas duas camadas."],
+  shape:["Prepara la copia avanzata. Apri il comando indicato e applica piccoli interventi.","Prepare the smart copy. Open the indicated command and make small adjustments.","Préparez la copie dynamique. Ouvrez la commande indiquée et faites de petites corrections.","Erstellen Sie die Smartobjekt-Kopie. Öffnen Sie den Befehl und nehmen Sie kleine Änderungen vor.","Prepara la copia inteligente. Abre el comando indicado y aplica ajustes pequeños.","Prepare a cópia inteligente. Abra o comando indicado e faça pequenos ajustes."],
+  legs:["Delimita le gambe con un margine. Imposta percentuale e sfumatura, poi crea la copia.","Outline the legs with a margin. Set percentage and feathering, then create the copy.","Délimitez les jambes avec une marge. Réglez le pourcentage et le contour progressif, puis créez la copie.","Markieren Sie die Beine mit Rand. Stellen Sie Prozent und weiche Kante ein und erstellen Sie die Kopie.","Delimita las piernas con margen. Ajusta porcentaje y desvanecimiento y crea la copia.","Delimite as pernas com margem. Ajuste a porcentagem e a difusão e crie a cópia."],
+  detail:["Valuta al 100%. Prova nitidezza o riduzione disturbo su una copia e confronta i bordi.","Inspect at 100%. Try sharpening or noise reduction on a copy and compare edges.","Vérifiez à 100 %. Essayez la netteté ou la réduction du bruit sur une copie et comparez les bords.","Prüfen Sie bei 100 %. Testen Sie Schärfung oder Rauschreduzierung auf einer Kopie und vergleichen Sie Ränder.","Revisa al 100%. Prueba enfoque o reducción de ruido en una copia y compara bordes.","Confira a 100%. Teste nitidez ou redução de ruído em uma cópia e compare as bordas."],
+  cloud:["Verifica disponibilità, connessione e crediti prima di avviare funzioni generative.","Check availability, connection and credits before running generative features.","Vérifiez disponibilité, connexion et crédits avant les fonctions génératives.","Prüfen Sie Verfügbarkeit, Verbindung und Guthaben vor generativen Funktionen.","Comprueba disponibilidad, conexión y créditos antes de usar funciones generativas.","Confira disponibilidade, conexão e créditos antes de usar funções generativas."],
+  workspace:["Disponi i pannelli desiderati, poi salva l’area di lavoro con un nome.","Arrange the panels, then save the workspace with a name.","Disposez les panneaux puis enregistrez l’espace de travail sous un nom.","Ordnen Sie die Panels an und speichern Sie den Arbeitsbereich unter einem Namen.","Organiza los paneles y guarda el espacio de trabajo con un nombre.","Organize os painéis e salve o espaço de trabalho com um nome."]
+};
+function guideText(key){return (guidePhrases[key]||[])[guideLocale.index]||key}
+function guidePath(keys){return keys.map(k=>(menuWords[k]||[])[guideLocale.index]||k).join(" › ")}
+
+Object.assign(menuWords,{
+  layerMenu:["Livello","Layer","Calque","Ebene","Capa","Camada"],
+  smartGroup:["Oggetti avanzati","Smart Objects","Objets dynamiques","Smartobjekte","Objetos inteligentes","Objetos inteligentes"],
+  selectSubject:["Seleziona soggetto","Subject","Sujet","Motiv","Sujeto","Assunto"],
+  smartObjectGroup:["Oggetti avanzati","Smart Objects","Objets dynamiques","Smartobjekte","Objetos inteligentes","Objetos inteligentes"],
+  newMenu:["Nuovo","New","Nouveau","Neu","Nueva","Nova"],
+  duplicate:["Duplica livello","Duplicate Layer","Dupliquer le calque","Ebene duplizieren","Duplicar capa","Duplicar camada"],
+  plugins:["Plugin","Plugins","Modules externes","Plugins","Plugins","Plugins"],
+  development:["Sviluppo","Development","Développement","Entwicklung","Desarrollo","Desenvolvimento"],
+  recordNotifications:["Registra notifiche azione","Record Action Notifications","Enregistrer les notifications d’action","Aktionsbenachrichtigungen aufzeichnen","Registrar notificaciones de acción","Registrar notificações de ação"],
+  newLayer:["Livello","Layer","Calque","Ebene","Capa","Camada"],
+  newGroup:["Nuovo gruppo","New Group","Nouveau groupe","Neue Gruppe","Nuevo grupo","Novo grupo"],
+  group:["Gruppo da livelli","Group from Layers","Groupe d’après les calques","Gruppe aus Ebenen","Grupo a partir de capas","Grupo de camadas"],
+  fill:["Livello di riempimento","Fill Layer","Calque de remplissage","Füllebene","Capa de relleno","Camada de preenchimento"],
+  fx:["Stile di livello","Layer Style","Style de calque","Ebenenstil","Estilo de capa","Estilo de camada"],
+  patch:["Toppa","Patch Tool","Outil Pièce","Ausbessern-Werkzeug","Parche","Ferramenta Correção"],
+  removeTool:["Rimuovi","Remove Tool","Outil Supprimer","Entfernen-Werkzeug","Herramienta Quitar","Ferramenta Remover"],
+  contextualFill:["Riempimento generativo","Generative Fill","Remplissage génératif","Generatives Füllen","Relleno generativo","Preenchimento generativo"],
+  preferences:["Preferenze","Preferences","Préférences","Voreinstellungen","Preferencias","Preferências"]
+});
+Object.assign(guidePhrases,{
+  groupWork:["Crea un gruppo e trascina al suo interno i livelli da organizzare.","Create a group and drag related layers into it.","Créez un groupe et glissez-y les calques concernés.","Erstellen Sie eine Gruppe und ziehen Sie die Ebenen hinein.","Crea un grupo y arrastra las capas dentro.","Crie um grupo e arraste as camadas para dentro."],
+  retouch:["Crea un livello vuoto. Con il correttivo o il clone campiona i livelli sottostanti.","Create an empty layer. Sample underlying layers with the healing or clone tool.","Créez un calque vide. Échantillonnez les calques inférieurs avec le correcteur ou tampon.","Erstellen Sie eine leere Ebene. Nehmen Sie mit Reparatur oder Stempel Proben aller Ebenen.","Crea una capa vacía. Con el corrector o clonar muestrea las capas inferiores.","Crie uma camada vazia. Com correção ou carimbo, amostre as camadas inferiores."],
+  fusion:["Seleziona il livello. In Livelli regola fusione e opacità; usa fx per gli stili.","Select a layer. In Layers adjust blending and opacity; use fx for styles.","Sélectionnez un calque. Réglez fusion et opacité dans Calques, puis utilisez fx.","Wählen Sie eine Ebene. Stellen Sie Modus und Deckkraft ein; nutzen Sie fx für Stile.","Selecciona una capa. Ajusta fusión y opacidad en Capas y usa fx para estilos.","Selecione a camada. Ajuste mesclagem e opacidade em Camadas e use fx para estilos."],
+  color:["Deseleziona per il grading globale. Scegli un look e regola intensità, ombre, mezzitoni e luci.","Deselect for global grading. Choose a look and adjust strength, shadows, midtones and highlights.","Désélectionnez pour le réglage global. Choisissez un look et réglez intensité, ombres, tons moyens et hautes lumières.","Heben Sie die Auswahl auf. Wählen Sie einen Look und stellen Sie Stärke, Tiefen, Mitteltöne und Lichter ein.","Deselecciona para el ajuste global. Elige un estilo y ajusta intensidad, sombras, tonos medios y luces.","Desmarque para o ajuste global. Escolha um estilo e ajuste intensidade, sombras, tons médios e realces."],
+  dodge:["Crea le curve Dodge e Burn. Dipingi sulle maschere nere con bianco a basso flusso.","Create Dodge and Burn curves. Paint white at low flow on the black masks.","Créez les courbes Dodge et Burn. Peignez en blanc à faible flux sur les masques noirs.","Erstellen Sie Dodge- und Burn-Kurven. Malen Sie mit wenig Weiß auf die schwarzen Masken.","Crea curvas Dodge y Burn. Pinta en blanco con flujo bajo sobre las máscaras negras.","Crie curvas Dodge e Burn. Pinte de branco com fluxo baixo nas máscaras pretas."],
+  product:["Crea una copia catalogo con il fondale scelto. Controlla la maschera del soggetto.","Create a catalog copy with the chosen background. Inspect the subject mask.","Créez une copie catalogue avec le fond choisi. Vérifiez le masque du sujet.","Erstellen Sie eine Katalogkopie mit dem gewählten Hintergrund. Prüfen Sie die Motivmaske.","Crea una copia de catálogo con el fondo elegido. Revisa la máscara del sujeto.","Crie uma cópia de catálogo com o fundo escolhido. Confira a máscara do assunto."],
+  maskCheck:["Seleziona solo la zona da ritoccare. Applica la regolazione e controlla la maschera.","Select only the area to retouch. Apply the adjustment and inspect the mask.","Sélectionnez uniquement la zone à retoucher. Appliquez le réglage et vérifiez le masque.","Wählen Sie nur den Retuschebereich. Wenden Sie die Korrektur an und prüfen Sie die Maske.","Selecciona solo la zona a retocar. Aplica el ajuste y revisa la máscara.","Selecione apenas a área a retocar. Aplique o ajuste e confira a máscara."],
+  pins:["Posiziona i perni sulle zone da ancorare e sposta quelli da modificare. Conferma dopo il controllo.","Place pins on areas to anchor and move the others. Confirm after checking.","Placez des points fixes et déplacez les autres. Vérifiez puis validez.","Setzen Sie Fixierpunkte und verschieben Sie die anderen. Prüfen und bestätigen Sie.","Coloca puntos fijos y mueve los demás. Revisa y confirma.","Coloque pontos fixos e mova os demais. Confira e confirme."],
+  liquify:["Usa una pressione bassa sul pennello. Controlla lo sfondo e conferma quando sei soddisfatto.","Use low brush pressure. Check the background and confirm when satisfied.","Utilisez une faible pression. Vérifiez le fond avant de valider.","Nutzen Sie geringen Pinseldruck. Prüfen Sie den Hintergrund vor der Bestätigung.","Usa presión baja. Revisa el fondo antes de confirmar.","Use pressão baixa. Confira o fundo antes de confirmar."],
+  perspective:["Disegna i piani sulle linee della foto. Regola gli angoli e conferma.","Draw planes along the photo’s lines. Adjust corners and confirm.","Tracez les plans sur les lignes de la photo. Réglez les angles et validez.","Zeichnen Sie Ebenen entlang der Fotolinien. Passen Sie Ecken an und bestätigen Sie.","Dibuja planos sobre las líneas de la foto. Ajusta las esquinas y confirma.","Desenhe planos nas linhas da foto. Ajuste os cantos e confirme."],
+  cleanup:["Lavora su un livello vuoto. Attiva il campionamento dei livelli sottostanti se disponibile.","Work on an empty layer. Enable sampling of underlying layers if available.","Travaillez sur un calque vide. Activez l’échantillonnage des calques inférieurs si disponible.","Arbeiten Sie auf einer leeren Ebene. Aktivieren Sie bei Bedarf die Aufnahme darunterliegender Ebenen.","Trabaja en una capa vacía. Activa el muestreo de capas inferiores si está disponible.","Trabalhe em uma camada vazia. Ative a amostragem das camadas inferiores se disponível."],
+  raw:["Regola esposizione, bilanciamento e colore in Camera Raw. Conferma dopo aver controllato l’anteprima.","Adjust exposure, white balance and color in Camera Raw. Check the preview and confirm.","Réglez exposition, balance et couleur dans Camera Raw. Vérifiez puis validez.","Passen Sie Belichtung, Weißabgleich und Farbe in Camera Raw an. Prüfen und bestätigen Sie.","Ajusta exposición, balance y color en Camera Raw. Revisa y confirma.","Ajuste exposição, balanço e cor no Camera Raw. Confira e confirme."],
+  generative:["Seleziona l’area sulla copia. Apri la barra contestuale, controlla il prompt e scegli Genera.","Select the area on the copy. Open the contextual bar, check the prompt and choose Generate.","Sélectionnez la zone sur la copie. Ouvrez la barre contextuelle, vérifiez le texte et lancez la génération.","Wählen Sie den Bereich der Kopie. Öffnen Sie die Kontextleiste, prüfen Sie den Prompt und generieren Sie.","Selecciona la zona en la copia. Abre la barra contextual, revisa el texto y pulsa Generar.","Selecione a área na cópia. Abra a barra contextual, confira o texto e gere."],
+  adobeFeature:["Sulla copia cerca la funzione nella ricerca di Photoshop. Controlla disponibilità e opzioni prima di confermare.","On the copy, search for the feature in Photoshop. Check availability and options before confirming.","Sur la copie, recherchez la fonction dans Photoshop. Vérifiez sa disponibilité avant de valider.","Suchen Sie die Funktion in Photoshop auf der Kopie. Prüfen Sie Verfügbarkeit und Optionen.","En la copia busca la función en Photoshop. Comprueba disponibilidad y opciones.","Na cópia procure a função no Photoshop. Confira disponibilidade e opções."]
+});
+const guideSpecs={
+  "Gruppo di lavoro":[["source"],["groupWork",["layerMenu","newMenu","newGroup"]],["check"]],
+  "Livelli di ritocco":[["source"],["retouch",["layerMenu","newMenu","newLayer"]],["check"]],
+  "Fusione e stili FX":[["layer",["window","layers"]],["fusion",["layerMenu","fx"]],["check"]],
+  "Area di lavoro":[["workspace",["window","workspace","newWorkspace"]]],
+  "Esposizione e contrasto":[["source"],["adjust",["layerMenu","levels","brightness"]],["check"]],
+  "Bilanciamento bianco":[["source"],["neutral",["filter","raw"]],["check"]],
+  "Color grading":[["deselect",["select","deselect"]],["color",["layerMenu","levels","curves"]],["check"]],
+  "Variazione colore":[["source"],["adjust",["layerMenu","levels","hue"]],["check"]],
+  "Vignettatura":[["source"],["adjust",["layerMenu","levels","curves"]],["paint",["toolbar","brush"]]],
+  "Beauty Studio":[["area",["toolbar","marquee"]],["sample",["toolbar","lasso"]],["beauty",["refine"]],["check"]],
+  "Analisi pelle":[["skin",["toolbar","lasso"]],["analyze"],["check"]],
+  "Dodge & Burn":[["source"],["dodge",["layerMenu","levels","curves"]],["check"]],
+  "Separazione frequenze":[["deselect",["select","deselect"]],["frequency"],["check"]],
+  "Capelli":[["area",["refine"]],["maskCheck"],["check"]],
+  "Rossetto":[["area",["toolbar","lasso"]],["maskCheck"],["check"]],
+  "Smalto":[["area",["toolbar","lasso"]],["maskCheck"],["check"]],
+  "Occhi e trucco":[["area",["toolbar","lasso"]],["maskCheck"],["check"]],
+  "Denti":[["area",["toolbar","lasso"]],["maskCheck"],["check"]],
+  "Alterazione marionetta":[["copy",["layerMenu","duplicate"]],["pins",["edit","puppet"]],["check"]],
+  "Allungamento gambe":[["legs",["toolbar","marquee"]],["check"]],
+  "Fluidifica":[["copy",["layerMenu","smartObjectGroup","smart"]],["liquify",["filter","liquify"]],["check"]],
+  "Rimuovi":[["retouch",["layerMenu","newMenu","newLayer"]],["cleanup",["toolbar","removeTool"]],["check"]],
+  "Correttivo e clone":[["retouch",["layerMenu","newMenu","newLayer"]],["cleanup",["toolbar","healing"]],["check"]],
+  "Prospettiva":[["copy"],["perspective",["edit","perspective"]],["menu",["filter","vanishing"]],["check"]],
+  "Soggetto e sfondo":[["selectSubject",["options","selectSubject"]],["product",["refine"]],["check"]],
+  "Ombra prodotto":[["shadow",["window","layers"]],["check"]],
+  "Pioggia e polvere":[["effect"],["check"]],
+  "Luce e flare":[["effect"],["check"]],
+  "Fumo e bokeh":[["retouch",["layerMenu","newMenu","newLayer"]],["effect"],["fusion",["window","layers"]]],
+  "Foto sfocate":[["copy"],["detail",["filter","sharpenGroup","sharpen"]],["check"]],
+  "Nitidezza e rumore":[["copy"],["detail",["filter","noise","reduce"]],["menu",["filter","sharpenGroup","sharpen"]],["check"]],
+  "Camera Raw":[["copy"],["raw",["filter","raw"]],["check"]],
+  "Neural Filters":[["copy"],["cloud"],["menu",["filter","neural"]],["confirm"]],
+  "Generative Fill":[["copy"],["cloud"],["generative",["contextual","contextualFill"]],["check"]],
+  "Harmonize":[["copy"],["cloud"],["adobeFeature"],["check"]],
+  "Upscale":[["copy"],["cloud"],["adobeFeature"],["check"]],
+  "Batch Export":[["export"],["report"]]
+};
+Object.assign(guidePhrases,{
+  memorize:["Dopo aver delimitato la zona, premi Memorizza area prima di campionare.","After outlining the area, press Memorizza area before sampling.","Après avoir délimité la zone, appuyez sur Memorizza area avant l’échantillonnage.","Drücken Sie nach dem Markieren Memorizza area vor der Farbaufnahme.","Tras delimitar la zona, pulsa Memorizza area antes de muestrear.","Após delimitar a área, pressione Memorizza area antes de amostrar."],
+  manualCopy:["Duplica il livello su cui lavorare e seleziona la copia.","Duplicate the layer and select the copy.","Dupliquez le calque et sélectionnez la copie.","Duplizieren Sie die Ebene und wählen Sie die Kopie.","Duplica la capa y selecciona la copia.","Duplique a camada e selecione a cópia."],
+  searchFeature:["Cerca la funzione nella ricerca di Photoshop. Verifica che sia disponibile nella tua versione.","Search for the feature in Photoshop. Check availability in your version.","Recherchez la fonction dans Photoshop. Vérifiez sa disponibilité dans votre version.","Suchen Sie die Funktion in Photoshop und prüfen Sie die Verfügbarkeit.","Busca la función en Photoshop y comprueba su disponibilidad.","Procure a função no Photoshop e confira a disponibilidade."]
+});
+guideSpecs["Beauty Studio"]=[["area",["toolbar","marquee"]],["memorize"],["sample",["toolbar","lasso"]],["beauty",["refine"]],["check"]];
+guideSpecs["Prospettiva"]=[["manualCopy",["layerMenu","duplicate"]],["perspective",["edit","perspective"]],["menu",["filter","vanishing"]],["check"]];
+guideSpecs["Harmonize"]=[["copy"],["cloud"],["searchFeature"],["check"]];
+guideSpecs["Upscale"]=[["copy"],["cloud"],["searchFeature"],["check"]];
+
+function appendActionGuide(parent,name){
+  const spec=guideSpecs[name];if(!spec)return;
+  const card=el("div","action-guide");
+  const lang=guideLocale.supported?guideLanguageNames[guideLocale.index]:"English · "+guideLocale.locale;
+  card.appendChild(el("div","eyebrow","GUIDA · PS "+lang));
+  card.appendChild(el("p","muted","Segui i passaggi in ordine. I percorsi sotto i passaggi indicano le voci di Photoshop. I pulsanti del pannello restano in italiano."));
+  spec.forEach(([phrase,path],i)=>{
+    const row=el("div","action-guide-step");
+    row.appendChild(el("strong","",String(i+1)+". "+guideText(phrase)));
+    if(path)row.appendChild(el("div","menu-path",guidePath(path)));
+    card.appendChild(row);
+  });
+  parent.appendChild(card);
+}
+
 const catalog = [
   ["Studio","Gruppo di lavoro","Crea un gruppo vuoto per organizzare il ritocco.","group","Seleziona il gruppo e trascina al suo interno i livelli da organizzare."],
   ["Studio","Livelli di ritocco","Prepara un livello vuoto per il ritocco manuale.","layer","Usa il correttivo con Campiona tutti i livelli attivo."],
@@ -260,7 +455,7 @@ const catalog = [
   ["Adobe","Generative Fill","Genera contenuto su una selezione.","guide","Seleziona l’area, scegli Riempimento generativo e verifica crediti e impostazioni prima di generare."],
   ["Adobe","Upscale","Valuta l’ingrandimento della foto.","guide","Verifica se Generative Upscale è disponibile nella tua versione. Controlla crediti e dettagli della copia generata."]
 ];
-let page="Flussi", chosen=null, busy=false;
+let page="Flussi", chosen=null, busy=false, activeGuideTool=null;
 const pages=["Flussi","Strumenti","Colore","Export"];
 const flows={
   "Ritratto naturale":["Analisi pelle","Dodge & Burn","Denti","Color grading"],
@@ -338,6 +533,9 @@ function rowTool(t){
 function section(v,title,caption){
   if(caption)v.appendChild(el("div","eyebrow",caption));
   v.appendChild(el("h1","",title));
+  if(activeGuideTool)appendActionGuide(v,activeGuideTool[1]);
+  else if(title==="Color Studio")appendActionGuide(v,"Color grading");
+  else if(title==="Batch Export")appendActionGuide(v,"Batch Export");
 }
 function render(){
   $("panelScroll").scrollTop=0;
@@ -398,7 +596,11 @@ function renderFlow(v,name){
   v.appendChild(el("div","group-head","Passaggi del flusso"));
   flows[name].forEach(t=>{
     const item=catalog.find(x=>x[1]===t);
-    if(item)v.appendChild(rowTool(item));
+    if(item){
+      v.appendChild(rowTool(item));
+      const first=guideSpecs[t]&&guideSpecs[t][0];
+      if(first)v.appendChild(el("p","flow-hint",guideText(first[0])+(first[1]?" · "+guidePath(first[1]):"")));
+    }
     else if(t==="Export")v.appendChild(button("Export →",()=>{page="Export";selectedFlow=null;render()},"secondary"));
   });
 }
@@ -802,9 +1004,9 @@ function renderBeautyStudio(v,tool,back){
       }
       row.appendChild(content);steps.appendChild(row);
     }
-    guideStep("marquee","1 · Seleziona l’area","Trascina un rettangolo attorno alla zona, poi premi Memorizza area.", "marqueeRectTool");
-    guideStep("lasso","2 · Campiona il colore","Usa rettangolo o lazo su una piccola zona del colore. Premi Aggiungi campione e ripeti se serve.", "lassoTool");
-    guideStep("mask","3 · Controlla i bordi","Premi Calcola selezione. In Photoshop usa Seleziona e maschera per rifinire i bordi.");
+    guideStep("marquee","1 · Seleziona l’area",guideText("area")+" "+guideText("memorize"), "marqueeRectTool");
+    guideStep("lasso","2 · Campiona il colore",guideText("sample"), "lassoTool");
+    guideStep("mask","3 · Controlla i bordi",guideText("beauty")+" · "+guidePath(["refine"]));
     body.appendChild(steps);
     const actions=el("div","card");body.appendChild(actions);
     const stateLabel=el("p","muted",session?"Area memorizzata · "+session.samples.length+" / 8 campioni"+(session.ready?" · selezione pronta":""):"Area non memorizzata");
@@ -848,7 +1050,7 @@ function renderBeautyStudio(v,tool,back){
         throw Error("Calcola o conferma prima la selezione.");
       return applyBeauty(target,settings,settings.opacity);
     }),"primary"));
-    adjust.appendChild(el("p","muted","La selezione per colore richiede controllo manuale. Usa Seleziona e maschera per capelli e bordi complessi."));
+    adjust.appendChild(el("p","muted","La selezione per colore richiede controllo manuale. Per bordi complessi usa "+guidePath(["refine"])+ "."));
     presetControls(body,"Beauty",()=>({...settings,target,softness}),data=>reopenPreset("Beauty",data));
   }
   redraw();
@@ -913,19 +1115,6 @@ function renderShapeStudio(v,t,back){
   section(v,t[1],"FORMA E PULIZIA");
   v.appendChild(el("p","intro",t[2]));
   const legs=t[1]==="Allungamento gambe";
-  const guide=el("div","guide");
-  guide.appendChild(el("div","eyebrow","PASSAGGI"));
-  const ol=el("ol");
-  (legs?[
-    "Con Selezione rettangolare delimita la zona da allungare. Includi margine attorno alle gambe.",
-    "Imposta la percentuale e la sfumatura, poi crea la copia.",
-    "Controlla bordi e sfondo. Ritocca la trasparenza del livello con una maschera se necessario."
-  ]:[
-    "Crea una copia di lavoro con il livello composito avanzato.",
-    t[1]==="Fluidifica"?"Apri Filtro > Fluidifica sul livello selezionato.":"Apri Modifica > Alterazione marionetta sul livello selezionato.",
-    "Applica piccoli interventi e confronta con il livello sottostante."
-  ]).forEach(x=>ol.appendChild(el("li","",x)));
-  guide.appendChild(ol);v.appendChild(guide);
   const c=el("div","card");v.appendChild(c);
   let percent=5,feather=20;
   if(legs){
@@ -940,7 +1129,6 @@ function renderShapeStudio(v,t,back){
   }
   c.appendChild(el("p","muted","La copia conserva i livelli originali. Il comando usa gli appunti di sistema per il livello composito."));
   c.appendChild(button(legs?"Crea copia e allunga":"Prepara copia avanzata",()=>runSafe(()=>shapeCopy(t[1],percent,feather)),"primary"));
-  if(!legs)c.appendChild(el("p","muted",t[4]));
 }
 async function placeEffect(effect,opacity,blend,scale){
   const d=doc();
@@ -987,7 +1175,12 @@ function matchesAdobeTitle(kind,title){
   const cfg=adobeTools[kind];if(!cfg||typeof title!=="string")return false;
   const normalized=title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .replace(/&/g,"").replace(/[.…]+$/g,"").trim();
-  return cfg.words.includes(normalized);
+  const normalizeTitle=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/&/g,"").replace(/[.…]+$/g,"").trim();
+  const localized=typeof menuWords==="undefined"?[]:({
+    "Camera Raw":menuWords.raw,"Neural Filters":menuWords.neural,
+    "Generative Fill":menuWords.contextualFill
+  }[kind]||[]);
+  return [...cfg.words,...localized].some(word=>normalizeTitle(word)===normalized);
 }
 function commandNumber(value){
   const n=Number(value);if(!Number.isSafeInteger(n)||n<=0)throw Error("Inserisci un ID comando positivo.");return n;
@@ -1041,15 +1234,11 @@ async function invokeAdobe(kind,id){
 function renderAdobeStudio(v,kind,back){
   const cfg=adobeTools[kind];
   v.appendChild(button("← Strumenti",back,"back"));section(v,kind,"ADOBE");
-  const guide=el("div","guide");guide.appendChild(el("div","eyebrow","PASSAGGI"));
-  const list=el("ol");
-  ["Prepara una copia del documento.", "In Photoshop usa "+cfg.menu+".",cfg.steps].forEach(t=>list.appendChild(el("li","",t)));
-  guide.appendChild(list);v.appendChild(guide);
   if(cfg.cloud)v.appendChild(el("p","muted","Alcune funzioni possono usare il cloud, richiedere accesso o consumare crediti. Controlla le opzioni Adobe prima di applicare."));
   v.appendChild(button("Prepara copia",()=>runSafe(()=>prepareAdobeCopy(kind)),"primary"));
   const card=el("div","card");v.appendChild(card);
   card.appendChild(el("h2","","Comando di menu facoltativo"));
-  card.appendChild(el("p","muted","Per richiamare un comando registrato nella tua versione, inserisci l’ID ottenuto da Plugin > Sviluppo > Registra notifiche azione. Verifica il titolo prima dell’apertura."));
+  card.appendChild(el("p","muted","Per richiamare un comando registrato nella tua versione, inserisci l’ID ottenuto da "+guidePath(["plugins","development","recordNotifications"])+". Verifica il titolo prima dell’apertura."));
   const input=el("input");input.type="number";input.placeholder="ID comando";input.value=adobeCommands[kind]||"";card.appendChild(input);
   const label=el("p","muted","Comando non verificato.");card.appendChild(label);
   card.appendChild(button("Verifica ID",()=>runSafe(async()=>{
@@ -1093,9 +1282,13 @@ function renderDetailStudio(v,t,back){
   range("Soglia","threshold",0,50,1);range("Filtro mediana px","median",0,3,1);
   c.appendChild(el("p","muted","Mediana 0 disattiva il filtro. Valori maggiori possono ridurre il dettaglio fine."));
   v.appendChild(button("Crea copia e applica",()=>runSafe(()=>detailCopy(options)),"primary"));
-  v.appendChild(el("p","muted","Per la riduzione rumore avanzata usa Filtro > Disturbo > Riduzione disturbo su un livello avanzato."));
+  v.appendChild(el("p","muted",guidePath(["filter","noise","reduce"])));
 }
 function renderTool(v,t){
+  const previous=activeGuideTool;activeGuideTool=t;
+  try{return renderToolContent(v,t)}finally{activeGuideTool=previous}
+}
+function renderToolContent(v,t){
   if(adobeTools[t[1]]&&(t[0]==="Adobe"||t[1]==="Camera Raw")){
     renderAdobeStudio(v,t[1],()=>{chosen=null;render()});return
   }
@@ -1111,14 +1304,8 @@ function renderTool(v,t){
   v.appendChild(el("div","eyebrow",t[0].toUpperCase()));
   v.appendChild(el("h1","",t[1]));
   v.appendChild(el("p","intro",t[2]));
-  const g=el("div","guide");
-  g.appendChild(el("div","eyebrow",guided.includes(t[3])?"ISTRUZIONI":"PREPARAZIONE"));
-  g.appendChild(el("p","muted",t[4]));
-  const steps=el("ol");steps.style.display="none";
-  ["Apri una foto e verifica il livello attivo.","Controlla il risultato e usa la cronologia per annullare se necessario."].forEach(s=>steps.appendChild(el("li","",s)));
-  g.appendChild(button("Dettagli",()=>{steps.style.display=steps.style.display==="none"?"block":"none"},"quiet"));
-  g.appendChild(steps);v.appendChild(g);
-  if(guided.includes(t[3])){v.appendChild(el("p","muted","Segui i passaggi nel menu di Photoshop. Questo strumento non viene eseguito dal pannello."));return}
+  appendActionGuide(v,t[1]);
+  if(guided.includes(t[3]))return;
   const settings={};
   if(["brightness","curves","hue","masked","teeth"].includes(t[3])){
     const c=el("div","card");c.appendChild(el("h2","","Regolazioni"));
@@ -1362,7 +1549,7 @@ async function perform(t,settings={}){
   });
 }
 async function requireSelection(d){
-  if(!d.selection.bounds)throw Error("Seleziona prima l’area in Photoshop con il lazo o Seleziona e maschera.");
+  if(!d.selection.bounds)throw Error("Seleziona prima l’area in Photoshop con il lazo o "+guidePath(["refine"])+ ".");
 }
 function rgbDepth(d){
   if(d.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB per l’analisi.");

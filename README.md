@@ -1,10 +1,10 @@
-# Photo Studio Assistant · 0.10.1
+# Photo Studio Assistant · 0.12.0
 
 Prima implementazione UXP per Photoshop desktop, in italiano. Il pannello è in `uxp/`. Il file `mockup.html` resta una simulazione indipendente del progetto grafico.
 
 ## Installazione sperimentale
 
-Il file `releases/PhotoStudioAssistant-0.10.1.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
+Il file `releases/PhotoStudioAssistant-0.12.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
 
 Il CCX è stato confezionato localmente come archivio con manifest alla radice. La struttura ZIP è stata verificata, l’installazione tramite Creative Cloud non è stata collaudata. Adobe raccomanda UXP Developer Tool per il confezionamento ufficiale. Il comando è **Package** dal menu del plugin.
 
@@ -189,3 +189,11 @@ Lo script si trova in `diagnostics/Verifica-Integrazione.psjs`.
 ## Correzione GUI · 0.11.2
 
 Intestazione e schede su aree separate. Vedi [collaudo](COLLAUDO-0.11.2.md).
+
+## Guide nella lingua di Photoshop · 0.12.0
+
+Il pannello rileva la lingua dell’interfaccia tramite `uxp.host.uiLocale`. Le guide mostrano i passaggi e i percorsi dei menu in italiano, inglese, francese, tedesco, spagnolo e portoghese. Il nome della lingua compare nella scheda della guida. Per altre lingue o se il dato non è disponibile viene usato l’inglese. I controlli del pannello restano in italiano.
+
+I percorsi sono indicativi e possono variare con versione, sistema operativo e disponibilità delle funzioni. Le funzioni Adobe generative possono richiedere connessione e crediti. I test delle lingue sono simulati, la verifica dei nomi effettivi richiede Photoshop nelle rispettive lingue.
+
+Riferimenti Adobe: [host UXP](https://developer.adobe.com/photoshop/uxp/2022/uxp-api/reference-js/modules/uxp/host-information/host) e [Photoshop Core](https://developer.adobe.com/photoshop/uxp/2022/ps-reference/media/photoshopcore).
