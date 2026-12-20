@@ -175,3 +175,13 @@ nella cartella vengono evitati. L’interruzione avviene tra due file.
 
 Per verificare il pacchetto locale esegui `python3 tools/verify-release.py`
 dopo `python3 tools/package.py`. I test simulati sono in `tests/`.
+
+
+## Collaudo e GUI · 0.11.1
+
+Vedi [COLLAUDO-0.11.1.md](COLLAUDO-0.11.1.md) per gli esiti in Photoshop
+e i limiti delle verifiche. La navigazione e i messaggi restano fuori
+dall’area scorrevole. Per rigenerare l’anteprima simulata esegui
+`python3 tools/build-gui-preview.py`.
+Per rigenerare il test Photoshop esegui `node tools/build-integration-test.js`.
+Lo script si trova in `diagnostics/Verifica-Integrazione.psjs`.

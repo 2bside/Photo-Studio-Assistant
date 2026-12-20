@@ -1,0 +1,500 @@
+const {app,core,action,constants,imaging}=require("photoshop");
+const fs=require("uxp").storage.localFileSystem;
+function doc(){return app.activeDocument}
+function $(id){return null}
+function drawSkinResult(){}
+async function requireSelection(d){if(!d.selection.bounds)throw Error("Nessuna selezione")}
+async function adjustment(type,name,values){
+ await play([{_obj:"make",_target:[{_ref:"adjustmentLayer"}],using:{_obj:"adjustmentLayer",name,type:{_obj:type,...values}}}]);
+}
+async function play(commands){
+  const results=await action.batchPlay(commands,{});
+  for(const r of results)if(r._obj==="error")throw Error(r.message||"Comando Photoshop non riuscito.");
+  return results;
+}
+async function modal(label,fn){
+  return core.executeAsModal(async()=>fn(),{commandName:label});
+}
+
+const beautyLooks={
+  "Capelli":{colorize:false,hue:0,sat:8,light:0,opacity:70,tolerance:20},
+  "Rossetto":{colorize:true,hue:350,sat:38,light:0,opacity:65,tolerance:16},
+  "Smalto":{colorize:true,hue:350,sat:42,light:0,opacity:75,tolerance:15},
+  "Iride":{colorize:true,hue:190,sat:25,light:4,opacity:50,tolerance:12},
+  "Trucco":{colorize:true,hue:325,sat:30,light:-3,opacity:50,tolerance:16},
+  "Denti":{colorize:false,hue:0,sat:-25,light:5,opacity:65,tolerance:12}
+};
+let beautySession=null;
+function selectionBox(d){
+  const b=d.selection.bounds;if(!b)throw Error("Crea prima una selezione in Photoshop.");
+  const box={left:Math.max(0,Math.floor(b.left)),top:Math.max(0,Math.floor(b.top)),
+    right:Math.min(d.width,Math.ceil(b.right)),bottom:Math.min(d.height,Math.ceil(b.bottom))};
+  if(box.right<=box.left||box.bottom<=box.top)throw Error("Selezione fuori dalla foto.");
+  return box;
+}
+function boxArea(b){return (b.right-b.left)*(b.bottom-b.top)}
+function insideBox(a,b){return a.left>=b.left&&a.top>=b.top&&a.right<=b.right&&a.bottom<=b.bottom}
+function colorDistanceMask(bytes,n,w,h,samples,tolerance,softness){
+  if(![3,4].includes(n)||bytes.length!==w*h*n||!samples.length)throw Error("Campione RGB non valido.");
+  const mask=new Uint8Array(w*h);
+  const limit=Math.max(1,Math.min(100,tolerance))*Math.sqrt(3)*255/100;
+  const inner=limit*(1-Math.max(0,Math.min(100,softness))/100);
+  for(let i=0;i<mask.length;i++){
+    const p=i*n;
+    if(n===4&&bytes[p+3]===0)continue;
+    let best=Infinity;
+    for(const s of samples){
+      const dr=bytes[p]-s[0],dg=bytes[p+1]-s[1],db=bytes[p+2]-s[2];
+      best=Math.min(best,dr*dr+dg*dg+db*db);
+    }
+    const distance=Math.sqrt(best);
+    mask[i]=distance<=inner?255:distance>=limit?0:Math.round(255*(limit-distance)/Math.max(.001,limit-inner));
+    if(n===4)mask[i]=Math.round(mask[i]*bytes[p+3]/255);
+  }
+  return mask;
+}
+async function sampleBeautyColor(d,box){
+  return modal("Campione Beauty",()=>sampleBeautyColorInModal(d,box));
+}
+async function sampleBeautyColorInModal(d,box){
+  const depth=rgbDepth(d),w=box.right-box.left,h=box.bottom-box.top;
+  const scale=Math.min(1,96/w,96/h);
+  let p,m;
+  try{
+    p=await imaging.getPixels({documentID:d.id,sourceBounds:box,colorSpace:"RGB",componentSize:depth,
+      targetSize:{width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale))}});
+    const pw=p.imageData.width,ph=p.imageData.height,n=p.imageData.components;
+    m=await imaging.getSelection({documentID:d.id,sourceBounds:box,targetSize:{width:pw,height:ph}});
+    const a=sampleBytes(await p.imageData.getData({chunky:true,fullRange:true}),depth);
+    const mask=await m.imageData.getData({chunky:true}),sn=m.imageData.components;
+    if(![3,4].includes(n)||sn<1)throw Error("Formato campione non supportato.");
+    let count=0,r=0,g=0,b=0;
+    for(let i=0;i<Math.min(pw*ph,mask.length/sn);i++){
+      if(mask[i*sn]<128||(n===4&&a[i*n+3]===0))continue;
+      r+=a[i*n];g+=a[i*n+1];b+=a[i*n+2];count++;
+    }
+    if(!count)throw Error("Campione vuoto.");
+    return [r/count,g/count,b/count].map(Math.round);
+  }finally{if(p)p.imageData.dispose();if(m)m.imageData.dispose()}
+}
+function beginBeautyArea(){
+  const d=doc();rgbDepth(d);const box=selectionBox(d);
+  if(boxArea(box)>4000000)throw Error("Area troppo grande. Seleziona un rettangolo fino a 4 milioni di pixel.");
+  beautySession={docId:d.id,box,samples:[],ready:false};
+  return "Area memorizzata. Seleziona una piccola zona del colore da includere.";
+}
+function beautyState(){
+  const d=doc();
+  if(!beautySession||beautySession.docId!==d.id)throw Error("Memorizza prima l’area sul documento attivo.");
+  return beautySession;
+}
+async function addBeautySample(){
+  const d=doc(),s=beautyState(),box=selectionBox(d);
+  if(!insideBox(box,s.box))throw Error("Il campione deve essere dentro l’area memorizzata.");
+  if(boxArea(box)>262144)throw Error("Seleziona un campione più piccolo, fino a 262144 pixel.");
+  if(s.samples.length>=8)throw Error("Sono disponibili fino a 8 campioni.");
+  const rgb=await sampleBeautyColor(d,box);
+  if(app.activeDocument.id!==d.id)throw Error("Il documento attivo è cambiato.");
+  s.samples.push(rgb);s.ready=false;
+  return "Campione aggiunto · RGB "+rgb.join(", ");
+}
+async function buildBeautySelection(tolerance,softness){
+  return modal("Selezione Beauty",()=>buildBeautySelectionInModal(tolerance,softness));
+}
+async function buildBeautySelectionInModal(tolerance,softness){
+  const d=doc(),s=beautyState(),depth=rgbDepth(d),box=s.box;
+  if(!s.samples.length)throw Error("Aggiungi almeno un campione di colore.");
+  s.ready=false;
+  const w=box.right-box.left,h=box.bottom-box.top,mask=new Uint8Array(w*h),tile=256;
+  let nonzero=0;
+  for(let y=0;y<h;y+=tile)for(let x=0;x<w;x+=tile){
+    const tw=Math.min(tile,w-x),th=Math.min(tile,h-y);
+    const bounds={left:box.left+x,top:box.top+y,right:box.left+x+tw,bottom:box.top+y+th};
+    let p;
+    try{
+      p=await imaging.getPixels({documentID:d.id,sourceBounds:bounds,colorSpace:"RGB",componentSize:depth});
+      if(p.imageData.width!==tw||p.imageData.height!==th)throw Error("Area con pixel mancanti. Restringi il rettangolo.");
+      const data=sampleBytes(await p.imageData.getData({chunky:true,fullRange:true}),depth);
+      const part=colorDistanceMask(data,p.imageData.components,tw,th,s.samples,tolerance,softness);
+      for(let row=0;row<th;row++){
+        const segment=part.subarray(row*tw,(row+1)*tw);
+        mask.set(segment,(y+row)*w+x);
+        for(const v of segment)if(v>0)nonzero++;
+      }
+    }finally{if(p)p.imageData.dispose()}
+  }
+  if(!nonzero)throw Error("Nessun pixel corrispondente. Aumenta la tolleranza o aggiungi un campione.");
+  if(app.activeDocument.id!==d.id)throw Error("Il documento attivo è cambiato.");
+  {
+    const img=await imaging.createImageDataFromBuffer(mask,{width:w,height:h,components:1,colorSpace:"Grayscale",colorProfile:"Gray Gamma 2.2"});
+    try{await imaging.putSelection({documentID:d.id,imageData:img,replace:true,targetBounds:{left:box.left,top:box.top}})}
+    finally{img.dispose()}
+    s.ready=true;
+    return "Selezione creata. Controlla i bordi in Photoshop prima di applicare.";
+  }
+}
+async function applyBeauty(target,settings,opacity){
+  const d=doc();await requireSelection(d);
+  return modal("Ritocco · "+target,async()=>{
+    await adjustment("hueSaturation","PS · Beauty · "+target,hueValues(settings));
+    const layer=d.activeLayers[0];
+    if(layer)layer.opacity=Math.max(0,Math.min(100,opacity));
+    return "Regolazione Beauty creata sulla selezione. Rifinisci la maschera in Photoshop.";
+  });
+}
+async function activateSelectionTool(toolId){
+  if(!["marqueeRectTool","lassoTool"].includes(toolId))throw Error("Strumento non valido.");
+  doc();
+  await modal("Attiva strumento di selezione",()=>play([{_obj:"select",_target:[{_ref:toolId}],_options:{dialogOptions:"silent"}}]));
+  return "Strumento attivo. Disegna la selezione sulla foto.";
+}
+
+function hueValues(s){
+  return {colorize:!!s.colorize,adjustment:[{_obj:"hueSatAdjustmentV2",hue:s.hue||0,saturation:s.sat||0,lightness:s.light||0}]};
+}
+
+function rgbDepth(d){
+  if(d.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB per l’analisi.");
+  if(d.bitsPerChannel===constants.BitsPerChannelType.EIGHT)return 8;
+  if(d.bitsPerChannel===constants.BitsPerChannelType.SIXTEEN)return 16;
+  throw Error("L’analisi supporta documenti RGB a 8 o 16 bit.");
+}
+function sampleBytes(data,depth){
+  if(depth===8)return data;
+  if(depth!==16)throw Error("Profondità pixel non supportata.");
+  return Uint8Array.from(data,x=>Math.max(0,Math.min(255,Math.round(x/257))));
+}
+function skinMetrics(a,mask,n,sn,width,height){
+  if(![3,4].includes(n)||sn<1||a.length<width*height*n||mask.length<width*height*sn)
+    throw Error("Formato del campione non supportato.");
+  const hist=Array(16).fill(0),levels=Array(256).fill(0);
+  let count=0,r=0,g=0,b=0,clipped=0,contrast=0,pairs=0,previous=0,previousValid=false;
+  for(let i=0;i<width*height;i++){
+    const valid=mask[i*sn]>=128;
+    if(valid){
+      const red=a[i*n],green=a[i*n+1],blue=a[i*n+2];
+      const y=Math.max(0,Math.min(255,Math.round(.2126*red+.7152*green+.0722*blue)));
+      count++;r+=red;g+=green;b+=blue;levels[y]++;hist[Math.min(15,Math.floor(y/16))]++;
+      if(Math.max(red,green,blue)>=250||Math.min(red,green,blue)<=5)clipped++;
+      if(i%width&&previousValid){contrast+=Math.abs(y-previous);pairs++}
+      previous=y;
+    }
+    previousValid=valid;
+  }
+  if(!count)throw Error("Nessun pixel utile nella selezione.");
+  function percentile(p){
+    let total=0;for(let i=0;i<256;i++){total+=levels[i];if(total>=Math.ceil(count*p))return i}
+    return 255;
+  }
+  return {count,hist,rgb:[r/count,g/count,b/count],percentiles:[.1,.5,.9].map(percentile),
+    clipped:100*clipped/count,localContrast:pairs?contrast/pairs:0};
+}
+async function analyze(d){
+  return modal("Analisi pelle",()=>analyzeInModal(d));
+}
+async function analyzeInModal(d){
+  await requireSelection(d);
+  const bounds=d.selection.bounds;
+  const region={left:Math.max(0,Math.floor(bounds.left)),top:Math.max(0,Math.floor(bounds.top)),
+    right:Math.min(d.width,Math.ceil(bounds.right)),bottom:Math.min(d.height,Math.ceil(bounds.bottom))};
+  const w=region.right-region.left,h=region.bottom-region.top;
+  if(w<1||h<1)throw Error("Selezione fuori dall’immagine.");
+  const scale=Math.min(1,256/w,256/h);
+  const size={width:Math.max(1,Math.round(w*scale)),height:Math.max(1,Math.round(h*scale))};
+  const depth=rgbDepth(d);
+  let pix,sel;
+  try{
+    pix=await imaging.getPixels({documentID:d.id,sourceBounds:region,targetSize:size,colorSpace:"RGB",componentSize:depth});
+    const width=pix.imageData.width,height=pix.imageData.height;
+    sel=await imaging.getSelection({documentID:d.id,sourceBounds:region,targetSize:{width,height}});
+    const raw=await pix.imageData.getData({chunky:true,fullRange:true});
+    const a=sampleBytes(raw,depth),m=await sel.imageData.getData({chunky:true});
+    const metrics=skinMetrics(a,m,pix.imageData.components,sel.imageData.components,width,height);
+    skinLast={docId:d.id,metrics};
+    const target=$("skinResults");if(target)drawSkinResult(target,metrics);
+    return "Analisi completata sul campione selezionato. Verifica istogramma e misure.";
+  }finally{if(pix)pix.imageData.dispose();if(sel)sel.imageData.dispose()}
+}
+
+const socialExports=[
+  {label:"Social 1080",size:1080,suffix:"_social"},
+  {label:"Social 2048",size:2048,suffix:"_social2048"}
+];
+function exportSettings(data){
+  const format=data.format,profile=data.profile,size=Number(data.size||0),quality=Number(data.quality);
+  if(!["JPEG","PNG","TIFF"].includes(format)||!["Mantieni originale","sRGB IEC61966-2.1","Adobe RGB (1998)"].includes(profile))
+    throw Error("Formato o profilo non valido.");
+  if(!Number.isInteger(size)||size<0||size>30000||!Number.isInteger(quality)||quality<0||quality>12)throw Error("Dimensione o qualità non valida.");
+  const suffix=String(data.suffix||"");
+  if(/[\\/:*?"<>|\x00-\x1f]/.test(suffix)||suffix.length>80)throw Error("Suffisso non valido.");
+  return {format,profile,size,quality,suffix};
+}
+function outputName(title,settings,used){
+  const base=(String(title).replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|\x00-\x1f]/g,"_")||"foto")+settings.suffix;
+  const ext={JPEG:"jpg",PNG:"png",TIFF:"tif"}[settings.format];
+  let name=base+"."+ext,n=2;
+  while(used.has(name.toLowerCase()))name=base+"_"+n+++"."+ext;
+  used.add(name.toLowerCase());return name;
+}
+async function exportOne(source,settings,folder,name){
+  let copy;
+  await modal("Esporta "+source.title,async()=>{
+    copy=await source.duplicate("PS export · "+source.title,true);
+    if(!copy||copy.id===source.id)throw Error("Copia non valida.");
+    try{
+      if(settings.size){
+        const f=settings.size/Math.max(copy.width,copy.height);
+        await copy.resizeImage(Math.max(1,Math.round(copy.width*f)),Math.max(1,Math.round(copy.height*f)));
+      }
+      if(settings.profile!=="Mantieni originale")
+        await copy.convertProfile(settings.profile,constants.Intent.RELATIVECOLORIMETRIC,true,true);
+      const file=await folder.createFile(name,{overwrite:false});
+      if(settings.format==="JPEG")await copy.saveAs.jpg(file,{quality:settings.quality,embedColorProfile:true},true);
+      else if(settings.format==="PNG")await copy.saveAs.png(file,{},true);
+      else{
+        const token=fs.createSessionToken(file);
+        await play([{_obj:"save",_options:{dialogOptions:"silent"},as:{_obj:"TIFF",byteOrder:{_enum:"platform",_value:"IBMPC"},LZWCompression:true,layerCompression:{_enum:"encoding",_value:"zip"},layers:false,embedColorProfile:true},in:{_path:token,_kind:"local"},copy:true,lowerCase:true}]);
+      }
+    }finally{if(copy)await copy.closeWithoutSaving()}
+  });
+}
+
+async function detailCopy(options){
+  const d=doc(),amount=Number(options.amount),radius=Number(options.radius),threshold=Number(options.threshold),median=Number(options.median);
+  if(d.mode!==constants.DocumentMode.RGB||![constants.BitsPerChannelType.EIGHT,constants.BitsPerChannelType.SIXTEEN].includes(d.bitsPerChannel))
+    throw Error("Usa un documento RGB a 8 o 16 bit.");
+  if(!Number.isInteger(amount)||amount<1||amount>200||!Number.isFinite(radius)||radius<0.1||radius>10||
+    !Number.isInteger(threshold)||threshold<0||threshold>50||!Number.isInteger(median)||median<0||median>3)
+    throw Error("Valori dettaglio non validi.");
+  return modal("Dettaglio su copia",async()=>{
+    const copy=await d.duplicate("PS Dettaglio · "+d.title,true);
+    if(!copy||copy.id===d.id)throw Error("Copia non valida.");
+    const base=copy.layers[0],layer=await base.duplicate();
+    layer.name="PS · Dettaglio";
+    if(median)await layer.applyMedianNoise(median);
+    await layer.applyUnSharpMask(amount,radius,threshold);
+    return "Dettaglio applicato su una copia. Controlla al 100% e regola l’opacità del livello.";
+  });
+}
+
+async function frequencyCopy(source,radius){
+  if(source.selection.bounds)throw Error("Deseleziona tutto prima di separare le frequenze.");
+  if(source.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB.");
+  const depth=source.bitsPerChannel===constants.BitsPerChannelType.EIGHT?8:
+    source.bitsPerChannel===constants.BitsPerChannelType.SIXTEEN?16:0;
+  if(!depth)throw Error("Sono supportati documenti RGB a 8 o 16 bit.");
+  return modal("Separazione frequenze su copia",async()=>{
+    let copy;
+    try{
+      copy=await source.duplicate("PS frequenze · "+source.title,true);
+      const base=copy.layers[0];
+      const low=await base.duplicate();low.name="PS · Tono";await low.applyGaussianBlur(Math.min(50,Math.max(1,radius)));
+      const high=await base.duplicate();high.name="PS · Texture";
+      high.move(low,constants.ElementPlacement.PLACEBEFORE);
+      const max=depth===8?255:65535,mid=depth===8?128:32768;
+      const w=Math.round(copy.width),h=Math.round(copy.height),tile=512;
+      for(let y=0;y<h;y+=tile)for(let x=0;x<w;x+=tile){
+        const bounds={left:x,top:y,right:Math.min(w,x+tile),bottom:Math.min(h,y+tile)};
+        let a,b,out;
+        try{
+          a=await imaging.getPixels({documentID:copy.id,layerID:base.id,sourceBounds:bounds,colorSpace:"RGB",componentSize:depth});
+          b=await imaging.getPixels({documentID:copy.id,layerID:low.id,sourceBounds:bounds,colorSpace:"RGB",componentSize:depth});
+          const aw=bounds.right-x,ah=bounds.bottom-y;
+          if(a.imageData.width!==aw||a.imageData.height!==ah||b.imageData.width!==aw||b.imageData.height!==ah)
+            throw Error("La copia deve avere pixel su tutta l’area.");
+          const av=await a.imageData.getData({chunky:true,fullRange:true});
+          const bv=await b.imageData.getData({chunky:true,fullRange:true});
+          const n=a.imageData.components,m=b.imageData.components;
+          if(![3,4].includes(n)||![3,4].includes(m)||av.length!==aw*ah*n||bv.length!==aw*ah*m)
+            throw Error("Formato pixel non compatibile.");
+          const data=depth===8?new Uint8Array(av.length):new Uint16Array(av.length);
+          for(let pixel=0;pixel<aw*ah;pixel++){
+            if(n===4&&av[pixel*n+3]!==max)throw Error("La copia deve essere opaca.");
+            for(let c=0;c<3;c++)data[pixel*n+c]=Math.max(0,Math.min(max,Math.round(mid+(av[pixel*n+c]-bv[pixel*m+c])/2)));
+            if(n===4)data[pixel*n+3]=max;
+          }
+          out=await imaging.createImageDataFromBuffer(data,{width:aw,height:ah,components:n,colorSpace:"RGB",colorProfile:a.imageData.colorProfile,fullRange:true});
+          await imaging.putPixels({documentID:copy.id,layerID:high.id,imageData:out,replace:false,targetBounds:{left:x,top:y}});
+        }finally{if(a)a.imageData.dispose();if(b)b.imageData.dispose();if(out)out.dispose()}
+      }
+      high.blendMode=constants.BlendMode.LINEARLIGHT;
+      base.visible=false;
+      return "Copia frequenze creata. Verifica la ricostruzione prima di ritoccare tono e texture.";
+    }catch(e){if(copy)await copy.closeWithoutSaving();throw e}
+  });
+}
+async function contactShadow(d,radius){
+  await requireSelection(d);
+  const b=d.selection.bounds;
+  const box={left:Math.max(0,b.left),top:Math.max(0,b.top),right:Math.min(d.width,b.right),bottom:Math.min(d.height,b.bottom)};
+  if(box.right<=box.left||box.bottom<=box.top)throw Error("Selezione fuori dal documento.");
+  const [r]=await modal("Leggi livello prodotto",()=>action.batchPlay([{_obj:"get",_target:[{_ref:"layer",_enum:"ordinal",_value:"targetEnum"}],_options:{dialogOptions:"silent"}}],{}));
+  const id=r.layerID;
+  function find(layers){for(const l of layers){if(l.id===id)return l;if(l.layers){const found=find(l.layers);if(found)return found}}}
+  const subject=find(d.layers);if(!subject)throw Error("Seleziona il livello del prodotto.");
+  if(subject.isBackgroundLayer)throw Error("Lo Sfondo bloccato non può avere un’ombra sotto. Separa il prodotto su un livello e seleziona quel livello.");
+  return modal("Ombra di contatto",async()=>{
+    let shadow;
+    try{
+      shadow=await d.createPixelLayer({name:"PS · Ombra contatto"});
+      await d.selection.selectEllipse(box);
+      await play([{_obj:"fill",using:{_enum:"fillContents",_value:"black"},opacity:{_unit:"percentUnit",_value:100},mode:{_enum:"blendMode",_value:"normal"}}]);
+      await d.selection.deselect();
+      await shadow.applyGaussianBlur(Math.max(1,Math.min(150,radius)));
+      shadow.opacity=35;
+      shadow.move(subject,constants.ElementPlacement.PLACEAFTER);
+      return "Ombra creata sotto il livello selezionato. Regola opacità e posizione.";
+    }catch(e){if(shadow)shadow.delete();throw e}
+  });
+}
+
+async function productCopy(background){
+  const source=doc();
+  const level=({"Bianco":255,"Grigio chiaro":235,"Grigio neutro":180})[background]||255;
+  return modal("Crea copia catalogo",async()=>{
+    let copy;
+    try{
+      copy=await source.duplicate("PS catalogo · "+source.title,true);
+      const base=copy.layers[0];
+      const cutout=await base.duplicate();
+      cutout.name="PS · Soggetto";
+      base.visible=false;
+      await play([{_obj:"autoCutout",sampleAllLayers:false}]);
+      if(!copy.selection.bounds)throw Error("Soggetto non rilevato. Usa una selezione manuale.");
+      await play([{_obj:"make",new:{_class:"channel"},at:{_ref:"channel",_enum:"channel",_value:"mask"},using:{_enum:"userMaskEnabled",_value:"revealSelection"}}]);
+      if(copy.selection.bounds)await copy.selection.deselect();
+      await play([{_obj:"make",_target:[{_ref:"contentLayer"}],using:{_obj:"contentLayer",name:"PS · Fondale",type:{_obj:"solidColorLayer",color:{_obj:"RGBColor",red:level,green:level,blue:level}}}}]);
+      const fill=copy.layers[0];
+      fill.move(cutout,constants.ElementPlacement.PLACEAFTER);
+      return "Copia catalogo creata. Controlla la maschera e salva il nuovo documento.";
+    }catch(e){
+      if(copy)await copy.closeWithoutSaving();
+      throw e;
+    }
+  });
+}
+
+const gradeLooks={
+  "Neutro":[[0,0,0],[0,0,0],[0,0,0]],
+  "Caldo":[[5,1,-5],[8,2,-7],[4,1,-4]],
+  "Freddo":[[-5,0,7],[-7,1,8],[-3,0,5]],
+  "Editoriale":[[-5,2,7],[5,-2,3],[7,2,-5]],
+  "Cinema":[[-9,3,9],[3,0,-2],[9,3,-7]]
+};
+function gradeCurveData(look,strength,zones){
+  const offsets=gradeLooks[look]||gradeLooks.Neutro;
+  const amount=Math.max(0,Math.min(100,Number(strength)||0))/100;
+  const tones=[zones.shadows||0,zones.mids||0,zones.highlights||0];
+  return ["red","green","blue"].map((ch,c)=>({
+    _obj:"curvesAdjustment",channel:{_ref:"channel",_enum:"channel",_value:ch},
+    curve:[{_obj:"paint",horizontal:0,vertical:0},
+      ...[64,128,192].map((x,z)=>{
+        const tint=tones[z]*[1,0,-1][c];
+        const delta=Math.max(-28,Math.min(28,Math.round((offsets[z][c]+tint)*amount)));
+        return {_obj:"paint",horizontal:x,vertical:x+delta};
+      }),
+      {_obj:"paint",horizontal:255,vertical:255}]
+  }));
+}
+let lastGrade=null,lastCheck=null,skinLast=null;
+
+
+const results=[];let d,originalTool,folder;
+async function test(name,fn){try{await fn();results.push("OK · "+name)}catch(e){results.push("ERRORE · "+name+" · "+String(e.message||e))}}
+try{
+ await modal("Documento sintetico",async()=>{
+   originalTool=app.currentTool.id;
+   d=await app.createDocument({name:"PSA collaudo sintetico",width:256,height:256,resolution:72,mode:"RGBColorMode",fill:"white"});
+   const layer=await d.createPixelLayer({name:"Campioni sintetici"});
+   const data=new Uint8Array(256*256*3);
+   for(let y=0;y<256;y++)for(let x=0;x<256;x++)data.set(x<128?[180,90,70]:[40,110,180],(y*256+x)*3);
+   const img=await imaging.createImageDataFromBuffer(data,{width:256,height:256,components:3,colorSpace:"RGB",colorProfile:d.colorProfileName});
+   try{await imaging.putPixels({documentID:d.id,layerID:layer.id,imageData:img,replace:true})}finally{img.dispose()}
+   await d.selection.selectRectangle({left:16,top:16,right:240,bottom:240});
+ });
+ await test("Strumenti selezione",async()=>{
+   await activateSelectionTool("marqueeRectTool");await activateSelectionTool("lassoTool");
+ });
+ await test("Beauty campione e selezione",async()=>{
+   beginBeautyArea();
+   await modal("Campione",()=>d.selection.selectRectangle({left:40,top:40,right:60,bottom:60}));
+   await addBeautySample();await buildBeautySelection(8,35);
+   const p=await imaging.getSelection({documentID:d.id,sourceBounds:{left:0,top:0,right:256,bottom:256}});
+   try{
+     const a=await p.imageData.getData({chunky:true}),n=p.imageData.components,b=p.sourceBounds;
+     function at(x,y){const xx=x-b.left,yy=y-b.top;return xx<0||yy<0||xx>=p.imageData.width||yy>=p.imageData.height?0:a[(yy*p.imageData.width+xx)*n]}
+     if(at(80,128)<240||at(180,128)>10)throw Error("Maschera inattesa");
+   }finally{p.imageData.dispose()}
+ });
+ await test("Analisi pelle",async()=>{await analyze(d);if(!skinLast||!skinLast.metrics.count)throw Error("Misure assenti")});
+ await test("Regolazione Beauty",async()=>{await applyBeauty("Rossetto",beautyLooks.Rossetto,65);if(!d.activeLayers.length)throw Error("Livello assente")});
+ async function onCopy(fn){
+   try{await fn()}finally{
+     const current=app.activeDocument;
+     if(current&&current.id!==d.id)await modal("Chiudi copia di prova",()=>current.closeWithoutSaving());
+     await modal("Riattiva campione",async()=>{app.activeDocument=d});
+   }
+ }
+ await modal("Deseleziona campione",()=>d.selection.deselect());
+ await test("Curve di grading",async()=>{
+   await modal("Curve di prova",()=>adjustment("curves","PS test grading",{adjustment:gradeCurveData("Cinema",65,{shadows:0,mids:0,highlights:0})}));
+ });
+ await test("Separazione frequenze",()=>onCopy(()=>frequencyCopy(d,3)));
+ await test("Dettaglio",()=>onCopy(()=>detailCopy({amount:80,radius:1,threshold:3,median:1})));
+ await test("Ombra di contatto",()=>onCopy(async()=>{
+   const c=await modal("Copia ombra",async()=>{
+     const c=await d.duplicate("PSA ombra test",true);
+     await c.createPixelLayer({name:"Soggetto di prova"});
+     await c.selection.selectRectangle({left:35,top:170,right:220,bottom:220});return c
+   });await contactShadow(c,3);
+ }));
+ await test("Analisi RGB 16 bit",async()=>{
+   let c;
+   try{
+     c=await modal("Campione 16 bit",async()=>{
+       const c=await app.createDocument({name:"PSA 16 bit sintetico",width:128,height:128,resolution:72,depth:16,mode:"RGBColorMode",fill:"white"});
+       await c.selection.selectRectangle({left:10,top:10,right:100,bottom:100});return c
+     });
+     if(rgbDepth(c)!==16)throw Error("Profondità inattesa.");
+     await analyze(c);
+     if(!skinLast||!skinLast.metrics.count)throw Error("Misure assenti.");
+   }finally{
+     if(c)await modal("Chiudi 16 bit",()=>c.closeWithoutSaving());
+     await modal("Riattiva campione",async()=>{app.activeDocument=d});
+   }
+ });
+ await test("Catalogo con selezione automatica",async()=>{
+   let source;
+   try{
+     source=await modal("Prodotto sintetico",async()=>{
+       const c=await app.createDocument({name:"PSA prodotto sintetico",width:400,height:400,resolution:72,mode:"RGBColorMode",fill:"white"});
+       await c.selection.selectRectangle({left:110,top:80,right:290,bottom:320});
+       await play([{_obj:"fill",using:{_enum:"fillContents",_value:"black"}}]);
+       await c.selection.deselect();return c
+     });
+     await productCopy("Bianco");
+     if(app.activeDocument.id===source.id)throw Error("Copia catalogo assente.");
+   }finally{
+     if(source){
+       const current=app.activeDocument;
+       if(current.id!==source.id&&current.id!==d.id)await modal("Chiudi catalogo test",()=>current.closeWithoutSaving());
+       await modal("Chiudi prodotto test",()=>source.closeWithoutSaving());
+       await modal("Riattiva campione",async()=>{app.activeDocument=d});
+     }
+   }
+ });
+ await test("Esportazione JPEG PNG TIFF",async()=>{
+   await modal("Deseleziona",()=>d.selection.deselect());
+   folder=await (await fs.getTemporaryFolder()).createFolder("PSA-collaudo-"+Date.now());
+   for(const format of ["JPEG","PNG","TIFF"]){
+     const settings=exportSettings({format,profile:"sRGB IEC61966-2.1",size:128,quality:10,suffix:"_test"});
+     await exportOne(d,settings,folder,outputName("Test.psd",settings,new Set()));
+   }
+   if((await folder.getEntries()).length!==3)throw Error("File mancanti");
+ });
+}catch(e){results.push("ERRORE preparazione · "+String(e.message||e))}
+finally{
+ if(d)try{await modal("Chiudi solo documento di prova",()=>d.closeWithoutSaving())}catch(e){results.push("Chiusura · "+e.message)}
+ if(originalTool)try{await modal("Ripristina strumento",()=>play([{_obj:"select",_target:[{_ref:originalTool}]}]))}catch(e){results.push("Ripristino strumento · "+e.message)}
+}
+await core.showAlert("Collaudo Photo Studio Assistant · "+results.join("\n")+"\nFile esportati nella cartella temporanea.");

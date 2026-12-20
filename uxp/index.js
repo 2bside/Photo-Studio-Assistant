@@ -90,9 +90,13 @@ const groupIcons={"Studio":"studio","Colore":"color","Pelle e beauty":"beauty","
 let selectedFlow=null;
 function nav(){
   $("nav").innerHTML="";
-  pages.forEach(p=>$("nav").appendChild(iconButton(p,navIcons[p],()=>{
-    if(busy)return;page=p;chosen=null;selectedFlow=null;render();
-  },page===p?"tab active":"tab")));
+  pages.forEach(p=>{
+    const tab=iconButton(p,navIcons[p],()=>{
+      if(busy)return;page=p;chosen=null;selectedFlow=null;render();
+    },page===p?"tab active":"tab");
+    tab.setAttribute("aria-current",page===p?"page":"false");
+    $("nav").appendChild(tab);
+  });
 }
 function openTool(t){page="Strumenti";chosen=t;selectedFlow=null;render()}
 function rowTool(t){
@@ -1004,6 +1008,7 @@ async function contactShadow(d,radius){
   const id=r.layerID;
   function find(layers){for(const l of layers){if(l.id===id)return l;if(l.layers){const found=find(l.layers);if(found)return found}}}
   const subject=find(d.layers);if(!subject)throw Error("Seleziona il livello del prodotto.");
+  if(subject.isBackgroundLayer)throw Error("Lo Sfondo bloccato non può avere un’ombra sotto. Separa il prodotto su un livello e seleziona quel livello.");
   return modal("Ombra di contatto",async()=>{
     let shadow;
     try{

@@ -70,3 +70,13 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Interruzione tra file e gestione degli errori verificate con test automatici simulati.
 - Verifica locale di integrità, risorse e corrispondenza del CCX con i sorgenti.
 - Restano aperti il collaudo del pannello installato, i profili ICC su file reali e la verifica su Windows.
+
+## 0.11.1 · Collaudo e interfaccia
+
+- Collaudo sintetico Photoshop 2027 su selezioni, Beauty, analisi, curve,
+  frequenze, dettaglio, ombra, catalogo ed export.
+- Corretto il caso dello Sfondo bloccato nell’ombra di contatto.
+- Navigazione e stato separati dal contenuto scorrevole.
+- Test GUI simulati per navigazione, ricerca e pulsanti.
+- Restano da verificare il pannello installato, i dialoghi Adobe interattivi,
+  i profili di stampa e Windows.
