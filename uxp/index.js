@@ -91,7 +91,7 @@ let selectedFlow=null;
 function nav(){
   $("nav").innerHTML="";
   pages.forEach(p=>$("nav").appendChild(iconButton(p,navIcons[p],()=>{
-    page=p;chosen=null;selectedFlow=null;render();
+    if(busy)return;page=p;chosen=null;selectedFlow=null;render();
   },page===p?"tab active":"tab")));
 }
 function openTool(t){page="Strumenti";chosen=t;selectedFlow=null;render()}
@@ -1063,7 +1063,7 @@ async function runSafe(fn){
   if(busy)return;busy=true;status("Elaborazione…");
   try{const msg=await fn();status(msg||"Operazione completata. Verifica il risultato in Photoshop.");}
   catch(e){status(String(e.message||e),true)}
-  finally{busy=false;refresh();$("panelScroll").scrollTop=0}
+  finally{busy=false;refresh()}
 }
 async function adjustment(type,name,values){
   await play([{_obj:"make",_target:[{_ref:"adjustmentLayer"}],using:{_obj:"adjustmentLayer",name,type:{_obj:type,...values}}}]);
@@ -1234,7 +1234,21 @@ async function exportOne(source,settings,folder,name){
     }finally{if(copy)await copy.closeWithoutSaving()}
   });
 }
-let batchState=null,lastBatchReport=[];
+async function executeBatch(jobs,execute,control,notify=()=>{}){
+  const results=[];
+  for(let i=0;i<jobs.length;i++){
+    if(control.cancel)break;
+    const job=jobs[i];
+    notify({phase:"start",index:i,total:jobs.length,job});
+    let result;
+    try{await execute(job);result={job,status:"ok"}}
+    catch(e){result={job,status:"error",message:String(e.message||e)}}
+    results.push(result);
+    notify({phase:"done",index:i+1,total:jobs.length,job,result});
+  }
+  return {results,remaining:jobs.slice(results.length)};
+}
+let batchState=null,lastBatchReport=[],batchRecovery={failedJobs:[],folder:null};
 function renderExport(v){
   section(v,"Batch Export","OUTPUT");
   v.appendChild(el("p","muted","Esporta copie dei documenti aperti in una o più varianti."));
@@ -1256,9 +1270,50 @@ function renderExport(v){
   const docs=Array.from(app.documents),chosenDocs=docs.map(d=>check(docsCard,d.title,true));
   if(!docs.length)docsCard.appendChild(el("p","muted","Apri documenti e aggiorna il pannello."));
   const report=el("div","card");
+  const progress=el("div","batch-progress"),bar=el("div","batch-progress-bar");
+  progress.setAttribute("role","progressbar");progress.setAttribute("aria-label","Avanzamento esportazione");
+  progress.appendChild(bar);
+  const progressLabel=el("p","muted","Nessuna esportazione in corso.");
+  function updateProgress(done,total){
+    bar.style.width=(total?100*done/total:0)+"%";
+    progress.setAttribute("aria-valuenow",String(done));
+    progress.setAttribute("aria-valuemax",String(total));
+    progressLabel.textContent=done+" / "+total+" file elaborati";
+  }
   function showReport(){report.innerHTML="";report.appendChild(el("h2","","Esito batch"));
-    lastBatchReport.forEach(x=>report.appendChild(el("p","metric-line",x)))}
+    lastBatchReport.forEach(x=>report.appendChild(el("p","metric-line",x)));
+    retry.disabled=!batchRecovery.failedJobs.length||!!batchState;
+  }
   const stop=button("Interrompi dopo il file corrente",()=>{if(batchState){batchState.cancel=true;status("Interruzione richiesta.")}},"secondary");
+  const retry=button("Riprova solo i file falliti",()=>runSafe(async()=>{
+    if(!batchRecovery.failedJobs.length||!batchRecovery.folder)throw Error("Nessun file da riprovare.");
+    const used=new Set((await batchRecovery.folder.getEntries()).map(e=>e.name.toLowerCase()));
+    const jobs=batchRecovery.failedJobs.map(j=>({...j,name:outputName(j.source.title,j.settings,used)}));
+    return runJobs(jobs,batchRecovery.folder);
+  }),"secondary");
+  retry.disabled=true;
+  async function runJobs(jobs,folder){
+    if(batchState)throw Error("Un’esportazione è già in corso.");
+    batchRecovery.folder=folder;batchState={cancel:false};batchRecovery.failedJobs=[];lastBatchReport=[];showReport();
+    updateProgress(0,jobs.length);
+    try{
+      const outcome=await executeBatch(jobs,j=>exportOne(j.source,j.settings,folder,j.name),batchState,event=>{
+        if(event.phase==="start"){
+          status("Esportazione "+(event.index+1)+" / "+event.total+" · "+event.job.name);
+          progressLabel.textContent="In corso · "+event.job.name;
+        }else{
+          updateProgress(event.index,event.total);
+          const r=event.result;
+          if(r.status==="ok")lastBatchReport.push("OK · "+r.job.name);
+          else{batchRecovery.failedJobs.push(r.job);lastBatchReport.push("Errore · "+r.job.name+" · "+r.message)}
+          showReport();
+        }
+      });
+      const ok=outcome.results.filter(r=>r.status==="ok").length;
+      if(outcome.remaining.length)lastBatchReport.push("Interrotti · "+outcome.remaining.length);
+      return "Esportati "+ok+" / "+jobs.length+(outcome.remaining.length?" · interrotti "+outcome.remaining.length:"")+" · consulta Esito batch.";
+    }finally{batchState=null;showReport()}
+  }
   v.appendChild(el("div","guide","Scegli documenti e varianti, poi seleziona la cartella di destinazione. I file esistenti vengono conservati."));
   v.appendChild(button("Scegli cartella ed esporta",()=>runSafe(async()=>{
     const sources=docs.filter((d,i)=>chosenDocs[i].checked);
@@ -1268,20 +1323,9 @@ function renderExport(v){
     const used=new Set((await folder.getEntries()).map(e=>e.name.toLowerCase()));
     const jobs=[];for(const source of sources)for(const settings of configs)
       jobs.push({source,settings,name:outputName(source.title,settings,used)});
-    batchState={cancel:false};lastBatchReport=[];showReport();let ok=0;
-    try{
-      for(let i=0;i<jobs.length;i++){
-        if(batchState.cancel)break;
-        const j=jobs[i];status("Esportazione "+(i+1)+" / "+jobs.length+" · "+j.name);
-        try{await exportOne(j.source,j.settings,folder,j.name);ok++;lastBatchReport.push("OK · "+j.name)}
-        catch(e){lastBatchReport.push("Errore · "+j.name+" · "+String(e.message||e))}
-        showReport();
-      }
-      const skipped=jobs.length-lastBatchReport.length;
-      return "Esportati "+ok+" / "+jobs.length+(skipped?" · interrotti "+skipped:"")+" · consulta Esito batch.";
-    }finally{batchState=null}
+    return runJobs(jobs,folder);
   }),"primary"));
-  v.appendChild(stop);v.appendChild(report);showReport();
+  v.appendChild(progress);v.appendChild(progressLabel);v.appendChild(stop);v.appendChild(retry);v.appendChild(report);showReport();
 }
 $("scrollTop").onclick=()=>{$("panelScroll").scrollTop=0};
 $("refresh").onclick=()=>{if(page==="Export"&&!busy)render();else refresh();status("Documento aggiornato.")};

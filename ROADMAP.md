@@ -63,3 +63,10 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Aggiunti pulsanti con icone per attivare Selezione rettangolare e Lazo.
 - Aggiunto un test automatico delle restrizioni modali.
 - Da verificare nell’interfaccia UXP installata il percorso completo dei pulsanti.
+
+## 0.11.0 · Batch e verifica distribuzione
+
+- Avanzamento per file e ripetizione dei soli errori nella sessione corrente.
+- Interruzione tra file e gestione degli errori verificate con test automatici simulati.
+- Verifica locale di integrità, risorse e corrispondenza del CCX con i sorgenti.
+- Restano aperti il collaudo del pannello installato, i profili ICC su file reali e la verifica su Windows.

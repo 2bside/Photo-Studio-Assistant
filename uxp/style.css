@@ -110,3 +110,5 @@ h1 { font-size:18px }
 .selection-step-content button { margin:0 }
 .selection-tool-button { display:inline-flex; align-items:center; gap:5px }
 .selection-tool-button .ui-icon { width:14px; height:14px }
+.batch-progress { height:6px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:12px }
+.batch-progress-bar { height:100%; width:0%; background:var(--accent) }

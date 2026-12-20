@@ -166,3 +166,12 @@ per l’ombra di contatto è protetta. Consulta [Adobe Execute as Modal](https:/
 Per i controlli locali esegui `node tests/modal.js`.
 Il test simula le restrizioni modali dell’API.
 Il pannello aggiornato richiede l’installazione del nuovo CCX.
+
+## Batch Export · 0.11.0
+
+Il pannello mostra l’avanzamento e l’esito di ogni file. Dopo un errore puoi
+premere **Riprova solo i file falliti** nella stessa sessione. I nomi già presenti
+nella cartella vengono evitati. L’interruzione avviene tra due file.
+
+Per verificare il pacchetto locale esegui `python3 tools/verify-release.py`
+dopo `python3 tools/package.py`. I test simulati sono in `tests/`.
