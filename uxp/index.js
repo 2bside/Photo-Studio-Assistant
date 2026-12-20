@@ -50,11 +50,18 @@ const flows={
   "Food / still life":["Esposizione e contrasto","Color grading","Nitidezza e rumore"],
   "Fashion editoriale":["Alterazione marionetta","Capelli","Luce e flare","Color grading"]
 };
-function status(message,error=false){$("status").textContent=message;$("status").className=error?"error":""}
+function status(message,error=false){
+  const box=$("status");box.textContent=message;box.className=error?"error":"";
+  box.style.display=message?"block":"none";
+  $("panelScroll").style.bottom=message?"72px":"0px";
+}
 function refresh(){
-  $("doc").textContent=app.documents.length
-    ? "●  "+app.activeDocument.title+" · "+Math.round(app.activeDocument.width)+" × "+Math.round(app.activeDocument.height)+" px"
-    : "○  Nessun documento aperto";
+  const name=$("doc"),meta=$("docMeta");
+  if(!app.documents.length){name.textContent="Nessun documento aperto";meta.textContent="";return}
+  const d=app.activeDocument,title=String(d.title);
+  name.textContent="●  "+(title.length>22?title.slice(0,19)+"…":title);
+  name.title=title;
+  meta.textContent=Math.round(d.width)+" × "+Math.round(d.height)+" px";
 }
 function doc(){if(!app.documents.length)throw Error("Apri una fotografia in Photoshop.");return app.activeDocument}
 async function play(commands){
@@ -90,10 +97,10 @@ const groupIcons={"Studio":"studio","Colore":"color","Pelle e beauty":"beauty","
 let selectedFlow=null;
 function nav(){
   $("nav").innerHTML="";
-  pages.forEach(p=>{
+  pages.forEach((p,index)=>{
     const tab=iconButton(p,navIcons[p],()=>{
-      if(busy)return;page=p;chosen=null;selectedFlow=null;render();
-    },page===p?"tab active":"tab");
+      page=p;chosen=null;selectedFlow=null;render();
+    },(page===p?"tab active":"tab")+" tab-"+index);
     tab.setAttribute("aria-current",page===p?"page":"false");
     $("nav").appendChild(tab);
   });
@@ -1065,10 +1072,12 @@ async function productCopy(background){
   });
 }
 async function runSafe(fn){
-  if(busy)return;busy=true;status("Elaborazione…");
+  if(busy){status("Operazione in corso. Puoi cambiare sezione mentre Photoshop termina.");return}
+  busy=true;status("Elaborazione…");
+  const reminder=setTimeout(()=>{if(busy)status("Photoshop sta ancora elaborando. Controlla eventuali finestre di dialogo aperte.")},20000);
   try{const msg=await fn();status(msg||"Operazione completata. Verifica il risultato in Photoshop.");}
   catch(e){status(String(e.message||e),true)}
-  finally{busy=false;refresh()}
+  finally{clearTimeout(reminder);busy=false;refresh()}
 }
 async function adjustment(type,name,values){
   await play([{_obj:"make",_target:[{_ref:"adjustmentLayer"}],using:{_obj:"adjustmentLayer",name,type:{_obj:type,...values}}}]);

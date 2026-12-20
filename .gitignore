@@ -1,6 +1,6 @@
 .DS_Store
 *.zip
 releases/*
-!releases/PhotoStudioAssistant-0.11.1.ccx
+!releases/PhotoStudioAssistant-0.11.2.ccx
 node_modules/
 *.log

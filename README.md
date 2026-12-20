@@ -185,3 +185,7 @@ dall’area scorrevole. Per rigenerare l’anteprima simulata esegui
 `python3 tools/build-gui-preview.py`.
 Per rigenerare il test Photoshop esegui `node tools/build-integration-test.js`.
 Lo script si trova in `diagnostics/Verifica-Integrazione.psjs`.
+
+## Correzione GUI · 0.11.2
+
+Intestazione e schede su aree separate. Vedi [collaudo](COLLAUDO-0.11.2.md).

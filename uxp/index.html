@@ -3,20 +3,20 @@
 <head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head>
 <body>
 <div id="panelShell">
-  <header class="panel-header">
+  <div class="panel-header">
     <div class="masthead">
       <div class="brand-mark">PS</div>
       <div class="brand-block"><div class="brand">Photo Studio</div><div class="sub">ASSISTANT</div></div>
-      <div class="version">0.11.1</div>
+      <div class="version">0.11.2</div>
     </div>
-    <div id="doc" class="document">Verifica documento…</div>
-    <nav id="nav" aria-label="Sezioni"></nav>
-  </header>
-  <div id="panelScroll" class="panel-scroll" tabindex="0">
-    <main id="view"></main>
-    <footer><button id="refresh" class="quiet">Aggiorna documento</button><button id="scrollTop" class="quiet">↑ Torna in alto</button></footer>
+    <div class="document"><div id="doc">Verifica documento…</div><div id="docMeta"></div></div>
+    <div id="nav" aria-label="Sezioni"></div>
   </div>
-  <div id="status" role="status" aria-live="polite"></div>
+  <div id="panelScroll" class="panel-scroll" tabindex="0">
+    <div id="view"></div>
+    <div class="panel-footer"><button id="refresh" class="quiet">Aggiorna documento</button><button id="scrollTop" class="quiet">↑ Torna in alto</button></div>
+  </div>
+  <div id="status" role="status" aria-live="polite" style="display:none"></div>
 </div>
 <script src="index.js"></script>
 </body>

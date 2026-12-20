@@ -129,23 +129,87 @@ button:focus,.tab:focus,.tool-row:focus { outline:1px solid var(--accent); outli
 button:disabled { opacity:.5; cursor:default }
 .tab { flex-direction:column; padding:4px 1px 5px }
 .tab .ui-icon { margin:0 0 2px; width:14px; height:14px; min-width:14px }
+
+/* UXP: elementi div espliciti e regioni ancorate al pannello. */
+#panelShell { display:block; overflow:hidden }
+.panel-header { position:absolute; top:0; left:0; right:0; height:144px;
+  padding:8px 10px 0; display:block; background:var(--bg); overflow:hidden }
+.masthead { display:flex; flex-direction:row; align-items:center; height:32px; margin:0 0 6px }
+.brand-mark { flex-shrink:0; width:28px; height:28px; margin-right:8px }
+.brand-block { display:block; flex:1; min-width:0 }
+.brand,.sub,.version { display:block; white-space:nowrap }
+.brand { font-size:15px; line-height:17px }
+.sub { font-size:9px; line-height:11px; margin:0 }
+.version { flex-shrink:0; margin-left:5px }
+.document { display:block; width:100%; min-height:24px; padding:4px 7px;
+  white-space:normal; overflow-wrap:break-word; word-break:break-word; line-height:15px }
+#nav { display:flex; flex-direction:row; flex-wrap:wrap; width:100%;
+  margin:6px 0 0; padding:0; border:0 }
+#nav .tab { display:flex; flex:0 0 50%; width:50%; height:27px; min-height:27px;
+  flex-direction:row; align-items:center; justify-content:flex-start;
+  padding:3px 6px; margin:0; border:0; border-bottom:2px solid transparent;
+  white-space:nowrap; font-size:11px }
+#nav .tab.active { border-bottom-color:var(--accent) }
+#nav .tab .ui-icon { flex-shrink:0; width:14px; height:14px; min-width:14px; margin:0 5px 0 0 }
+#nav .tab span { display:block; white-space:nowrap; line-height:16px }
+#panelScroll { position:absolute; top:144px; left:0; right:0; bottom:0;
+  width:auto; min-height:0; padding:4px 10px 12px; overflow-x:hidden; overflow-y:auto }
+.panel-footer { display:flex; flex-wrap:wrap; margin-top:12px; padding-top:8px; border-top:1px solid var(--line) }
+.panel-footer button { margin:2px 4px 2px 0 }
+#status:not(:empty) { position:absolute; left:8px; right:8px; bottom:4px;
+  margin:0; padding:7px; height:62px; max-height:62px; overflow:auto; z-index:4;
+  background:var(--surface); border:1px solid var(--line) }
+#panelShell.has-status #panelScroll { bottom:72px }
+
+/* Evita che UXP comprima intestazione, documento e schede sulla stessa riga. */
+.panel-header { height:150px; padding:8px 10px 0 }
+.masthead { height:32px; margin:0 }
+.document { position:absolute; top:44px; left:10px; right:10px; width:auto;
+  height:35px; min-height:0; padding:2px 6px; overflow:hidden }
+#doc { display:block; line-height:15px; font-size:11px; white-space:nowrap; overflow:hidden }
+#docMeta { display:block; line-height:12px; font-size:10px; white-space:nowrap; color:var(--muted) }
+#nav { position:absolute; display:block; top:84px; left:10px; right:10px;
+  width:auto; height:56px; margin:0; padding:0; border:0 }
+#nav .tab { position:absolute; width:50%; height:27px; min-height:0; flex:none;
+  padding:3px 4px; display:flex; flex-direction:row; justify-content:flex-start;
+  align-items:center; overflow:hidden; font-size:11px }
+#nav .tab-0 { top:0; left:0 }
+#nav .tab-1 { top:0; left:50% }
+#nav .tab-2 { top:28px; left:0 }
+#nav .tab-3 { top:28px; left:50% }
+#nav .tab .ui-icon { margin:0 4px 0 0; width:14px; height:14px; min-width:14px }
+#nav .tab span { display:block; line-height:15px; white-space:nowrap }
+#panelScroll { top:150px; bottom:0; }
+
+.masthead { position:absolute; top:8px; left:10px; right:10px; display:block }
+.brand-mark { position:absolute; top:0; left:0; margin:0 }
+.brand-block { position:absolute; top:0; left:36px; right:47px }
+.version { position:absolute; top:5px; right:0; margin:0; padding:2px 5px }
+#nav .tab { display:block; text-align:left }
+#nav .tab .ui-icon { position:absolute; left:4px; top:5px; margin:0 }
+#nav .tab span { position:absolute; left:23px; top:4px; margin:0 }
+#status { position:absolute; left:8px; right:8px; bottom:4px; margin:0;
+  padding:7px; height:62px; max-height:62px; overflow:auto; z-index:4;
+  background:var(--surface); border:1px solid var(--line) }
+#status.error { border-color:#865349 }
+#panelScroll { display:block }
 </style></head>
 <body><div style="background:#503d20;color:#fff;padding:3px 8px;font:11px system-ui">Anteprima · Photoshop simulato</div>
 <div id="panelShell">
-  <header class="panel-header">
+  <div class="panel-header">
     <div class="masthead">
       <div class="brand-mark">PS</div>
       <div class="brand-block"><div class="brand">Photo Studio</div><div class="sub">ASSISTANT</div></div>
-      <div class="version">0.11.1</div>
+      <div class="version">0.11.2</div>
     </div>
-    <div id="doc" class="document">Verifica documento…</div>
-    <nav id="nav" aria-label="Sezioni"></nav>
-  </header>
-  <div id="panelScroll" class="panel-scroll" tabindex="0">
-    <main id="view"></main>
-    <footer><button id="refresh" class="quiet">Aggiorna documento</button><button id="scrollTop" class="quiet">↑ Torna in alto</button></footer>
+    <div class="document"><div id="doc">Verifica documento…</div><div id="docMeta"></div></div>
+    <div id="nav" aria-label="Sezioni"></div>
   </div>
-  <div id="status" role="status" aria-live="polite"></div>
+  <div id="panelScroll" class="panel-scroll" tabindex="0">
+    <div id="view"></div>
+    <div class="panel-footer"><button id="refresh" class="quiet">Aggiorna documento</button><button id="scrollTop" class="quiet">↑ Torna in alto</button></div>
+  </div>
+  <div id="status" role="status" aria-live="polite" style="display:none"></div>
 </div>
 <script>const previewIcons={"event": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAA90lEQVR4nO2XyxHDIAwFKc2luQnq4Zgu0opzMTMaEOYjjKSgw14S83iLgUmc/36cZtgLcAmcN7OKDOeNTnbdzJAg5ZmACZhAObREABOGyrMt9OQ1CcAVkUYm8fcC2CtdvYXg990C2L4jHbrZ85mARoH4zIzyLXmvCKxkb4EZ1yQV0jUqjf0E1G+hbAADj31MoDIxRI3A4cuH8JAu8FR+VGKpAHbtncjnIgXSonCl0zczmrtMABv3Sq4JFMap3EIuKanuEGMrre4arUn0lmcRgDkQSo79mDMBExgUCJ7vr2QkUASksYdAlJBI1nXkUImCvYAJcBeg8gMH+ox/ghqplwAAAABJRU5ErkJggg==", "beauty": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABQElEQVR4nN2V0Q3DIAwFM5pHY4nM1C26SqpKaVVZBgL4CO6Hf6IQ3j0OZdufjy3y3B5gdYB0TkiAd/DjHAyCBDjUhAIQA0AiASQDIEUC0OExjYjwUgCQCACWPphGtD7JAFoaQOsjmWfLAuTaxjSi9amBLQVQUgXTaIY+qEYz9EE1mqEPqtFoaN1qrd3cz60bxjP0Fb+vrG2C8QrdcjlbvlWF8Qrdo4DLHmg7IIwJ4O4nCPOF+CuA8AqNfLAHxmUPtJ3MuBaD+tkRvvk0KW9za9zv0wiAhvkNZQW68s5tALpdSyN9Wi77egLUArZe9ukAJUUQfbwBSi0j+hAAuaCIPgSApQqmDwFgtY3pQwHowJg+FIBWBtOHAtAaYfqQAJZG7vqQAGIASCSAzQBA9iEB0g7rQwN8ILDwMwDwuT3A6LwAAHeY5KwzjwgAAAAASUVORK5CYII=", "layers": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABN0lEQVR4nO2Vyw3DMAxDM1pH8xKdJ8du0VX6ARIgSOOI+lCOCx94cyQ+So6n+/Mx9azmBgZAawNXByiLugP4mn7tRAGJLnj7aD4wv2pezlwOQDJOA4kwXzM+K8+kAxRlumdTKpkAWuNUEM3h6AS9QcAAlNFHgUjFaZcvqhd1vAapp42aZxtHQX4g/hKg+xXaqttL7EpFKde0qeNlGrcARDUODeLMpFRMC+IxXvWDGJOKI5fP+jMQvaDJSutxlq5l3Wr1IADPnksgnu/hFdKuBxpAxCqqAUyp7ECQM+MdyGwcGkTm6CmriBiTio93QFEPAvDsuQQy3gEtgCmVHQhyZrwDmY1Dg7AAWEGiJ+gGWMV8B1IApHTde54BgIKEGWcBrCoH5gujFwtgC0IxngVAV3MDA6C1Aa/erxodV49Y/eIAAAAASUVORK5CYII=", "product": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABRklEQVR4nO2Yyw2DMBBEKY3S3AT1+Jgu0gpJJCxFwGY/nrFB8WFu1vq9XQNOpuX5mO6c7gBXF0hbbifwgV53oYigC87v5BP4krytuZyABk4TQcBL4Nm5prlAcnb315RSSwEvOFXEsxjdwdpGmAUoo0eJaMVpDx9qL+p4A3FP2wrPBreKHCT+RuAKRwgi0OMhrhJISlcOBQORGlamvedxC1jGGxHRwDUet4B348g51/aDCERFohOkCZRIUNm5ppuA1t3a13ETAauIB7yLwFkNZK1mAs3qDIEhMASGwBCgCtA+QIEaYQHKFUDJvFT8JpYkoJcwJ7hYQytIuwaj9qJ0xSlQNW3EuZQANQHEMaX+vS4JRCcKE7CK7AWg4AiBEgnKEsvLgC6gHYvqc95CwCoCA2cJlKQT+MTYiyXwLUIBbyVAT3eA2rwA6cQqb8LIPlgAAAAASUVORK5CYII=", "fashion": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABT0lEQVR4nO2X0Q3CMAxEO1pGyxKZJ59swSoFpFYKJnHOdloLyR/3AWrse2cTYCvPx/bPcjcQAN4GvAHyIa/zaoD01t5IYyKTGukOgE+TShqvAtiP2iIQa8O2sRSgF4Q4EM26tKbb11IArha8Vpp1aQtrp9CD54IagkjXhY6WPofsLzU6q8muFWqeS4GmyU0CfXY0/R8IBGCWKjf6fEi747NpdQHoIXQtuFtFe11OvYwOqq60zvRMV2SnHvQZgA4CyWUiJHFxkOrR3SDIg4n+YkFbYC5woaAAzSO8SHBvSwqprPs/QA3C00ca0CToe9rPyKgOTZ+tLR3lirudAxB/WyONvAHYOpZR17IOoDJ9zABns3M/ewasAO35VASXg7QpYuCu8wEQAAEQAAEQAAEQAAEQAN+/5yWy/p9YCmBVAFggVkjtwQrgLncDAeBtwKoXdSXBWLtGjXsAAAAASUVORK5CYII=", "portrait": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABSElEQVR4nO2XzQ3DIAxGOxqjeYnMk2O36Cptc0CyEA7+A8cSB98a8t73QUtfx+f9yjzhAFsgGmALRAM8VaD8B5opGQQu0O9g4IkCV7onA77O6dWIFzwFWbcPJWeW8BBo4U6nzy4RAEWibWMQKaBNs20iRKBN0iLPac5dAG8fzV7GLai3kZeABsD6/BbAACm3UDmSH+IWIt3XaLuNUv6Q9dJMdZXoJZruMlcl0l6n8QADHjzf6S2AG4Ej4V9KCn6ahNdCF5z0DEC0QBFCTznQlsQ5hxXPlMPtmTowkyw3QuI2pPDeX4uUCFvCAm++BqDptcqS0MKLajaENHyPJp0Z8JTEsOXRgrAQnpIArYA4Dcdhty5ZZBV8HVZ43AVua5w0wAnQ9PDiFrohUg+W4PR7QRaJQJWIhMcSXfiRQIoJB9gC0QBbIBrAOj+WPj4oSQ++XQAAAABJRU5ErkJggg==", "marquee": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAhElEQVR4nO3YvQ2AIABEYUZ3CeehdAtX0VBQYYzhxzv0FddRvC+BhrDuW5h58gAA6gAA6gAA6oBRgMV0jwDp4GG6AvF5QOx8BWoWWwCX9+7l3fYAAAAAAAAAAAAAAAAAAAAAAAAAGAKY/mPLbf8AZITjitaaR2U1eQAAdQAAdQAAdUDrTnc1iTi+S6GSAAAAAElFTkSuQmCC", "spark": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABTUlEQVR4nN3WwQ2DMAyFYUbLaF4i83DsFl2FColWqRWHlORv7R5yKSl5HzxLLPl+WyKvnwfwDpBjhQTswbdjYQgSsBaANSJgUysUIFUAKRJAKgCJBCj7j84BBdDhsTkgwqcGIEUASH6vTVkniQDQgTXIPUBXRlfKNcAKi83BbIBVF2wOZgOsoBbMHcCqSsrQHMwMfxYSmYPRwHs1ej8brH0yApoVuOfDTTr+9zFoVmAdwLrn1fuZIPwA+gHhrxgCvRB/BQhfIeQA+gHhr1iFn/5Gqc6ulf3WvqGZGgHUQGU4fb28djkwCWiFPMO5AZQ1keJ3ye16uQFYQS2YO4BVFaT/BKAW1kK5Bei6WLVyC9CBsf5TAF0ZrP8UYGkApp9FAXo/L9wCpAKQSIBUAaRIgKUCQM4hAeUcIP2nAZLh/tOAJwIL/w0Avn4eYHQ9APNWjtQhl/eGAAAAAElFTkSuQmCC", "export": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAA4UlEQVR4nO3WwQ3DIBBEUZdOE66Ho7twK4ki2ZKFYHdhBwPKHOYY+E+x4mz7eWwrb3jA7IBwbUnAL/xzrRuCAAIIIIAAAggggAAC1gMEQ1QNwHIeDPAMiwBA9HxTXoCEsABictYrgNzFOYQGsJzRDWAJkACQeC9ACykBYPEIgBSUA0DjUYBSWAqAxyMBOYQ0SDwaYEXA4i2AsNf/NkuI2nj1fu3DrS+YHKIlXr2/FyBFtDw2wwGmR2B2gGcEEEAAAQTMA7j/Hr+555vcDRi9/wTciBlWbNQA0294AAGjA7z7ApfhZDD6Yv+pAAAAAElFTkSuQmCC", "chevron": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAAuUlEQVR4nO3YwQ2AMAwDwI6eJZinT7ZgFRBS+fEjtrHkR76RT0BJOrZjH84lDxCAOkAA6gABqAP8BVCrLAF38HPVdAfQEV2NpgrR2UyC6G5IRyCaUhGoxjQE8vFSEEgABYEGwBEMABTBAsAQTAAEwQa0IxSAN0QFIAxv9QpZf8TWx6j1j8x6lLAe5qzHaeuFxnqltF7qra9VrC+2ShUeAaCG7wI8iGKH7wTISh4gAHWAANQBAlAH+FoXrluQH5rcXcYAAAAASUVORK5CYII=", "tools": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABAElEQVR4nO2WyRHDIAxFXZpKUxPU42O6SCtOLlwYFkVozXB4F9vM/Acf8FXerysz7gGOgHeAI+AdIIIANqQRgC/PAIguMAtvKsEd2Iat9Wmfuwtgh7sJeRPf7cAS6M2oF0OJvxZIX6EZaTbxCCAsO0QWWEmYhN8VqGAh9jWqgKuwZXAoCpWLEH5LwkpA7dhdfYACSFx8LIHeDKX6lUgvkL5CkrhtYimgEzbVMbqSYIW3FqhgIfZbW0A0iKWAShWsBGbhXSR+HaB2HGoJYJG9kLiwBHozm+pXIr1A+gr1SLeJW4Cw3BBZYCVhGp4rUMFC7GlUgRC4BzgC3gGOgHeAXT5bL/WwnZrYVgAAAABJRU5ErkJggg==", "lasso": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABf0lEQVR4nO2XwQ3EIAwEUxqluQnqyfO6uFbuPkGKLCA23g1EysM/bHbWDpAtfz/bk2O6gBdgtoDVAKQRywKkQ+DPGHLkLAGwO4Tr2GcCJIPL5+itDXfDm9ASJORcCEBNwMjmqDougNrYRNoPq2ddqDcbbjm6rmWRPm0izl91wn06eTcQoPgSEjHIWxwtvjZKLpNohYNdgADo8WGJr5llHqMVxifUbSsAc3xC+70AoEj54SOkL0tzrhWA+RFr9xMKYLsJgPqUWPoZYQFgjpEeHbf7FgC9CbIL+sMdqj+ykbvNBmOoABui1Z169B+ammP7YCdaztN/KWuj5Gl5auSHvy1vQktET4B0hIcPhpGk3hgUQSV66yAHQiS5NxJXgTgIwgClGxanz90Ju44EuOrIzhDNAEgV8TTRDIDwhTQTwPPUkAx+1UYLpGw7XfQ6GMQdoxO5wakA0hBWRki7Dr8DGAD0mxcJ4IGAuo4EKJE6MHDXGQA1GGEKZwLcGtMFROMPB/188e9TdBQAAAAASUVORK5CYII=", "studio": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABNklEQVR4nO2WwRHEIAhFU5qlpQnr8bhdbCvZ3YMzDFEDKgE2Hv4N9T/4Jm7x/do8S92AFYC9UyYA0ldHp5I2QBgwnxU0AbAZanTwOhUAHB1OJ/HkuqM0Kzo9BkYacAnAjQA1OqP7kABKG1vRCeLvARJhrNKCd4UNUMzdzWr6WQAVhXiOQvAAANeSL6IFgF938Y+ppcSYiDhAaJjM8anBUSDEAbC5NKn2FgBYS+0onhjnjOkA3G7WJqECgDtJNV+Cb01ODADWcbpfmgL1HDGAq6iJnbMAouMIBVDn8hJjE+4+o7jW5Y+s1E1XT4lSR6G5PTp4zGWImskaHMX8bQCltTWN7CkOACeyI1E7bgJgpp4NAL8kWmo+Oa4ArOkZABnCok5eey6VKakbWADaBhaAtoEFoG1gVB96Z2938+I3HAAAAABJRU5ErkJggg==", "search": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABTklEQVR4nO2YzRECIQxGKY3SaIJ6ONqFrfhz2Bknhk1CPoiMe8hNlve+RFhN9X5LO1c4wCUQDXAJRAP8ikDp1E8LvAHbqx5CtZkyI4uyArpXOVrgLPEjaakzLUqAg2pCqvlk3VIBCiGBa0QgEtrNURtTCUsIwwLo1KjEVIGCTozpaJkp8JkW8vSAPdcyPoj0e12YIkDHBwXPhTM8RloB6OVTv8dousDwBrOf/zcC24/Qll9iukkGwmdUOJY2b3mR0TFCdIGmPzw+GgE6Rt4ulLr4ZY5LbFSCdnPZ63RiUkP8oIGcbJYPcwCSSA8cdjBYF0gwper/bllyCvVS1cL1Zp4byWUCR2mTPjojdXNIwjV/RIYr60iaJVACnnJJRMO7JaLB3RLR0G6JaGC3RDSsWyIa1C0RDWmVKLsJUIktBVI9udmjwdwVDnAJRAN46wkI9zkZBUd3PwAAAABJRU5ErkJggg==", "food": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAA1ElEQVR4nO3VzQ3DIAwF4IyW0Vgi83DMFl2lvQTJsVBqDMU89R18ID/mfchKtuN1bsgVHoCA6ACzAOkq69pbzX2sTd9XJcPaGz57+qwC2EUPOIAODweQowMHqIWHAdRGBwagw2fvQUQB9OjsSAD5fAlf2wcCkB/2gQAkw/WhgHzc51evlwd8KwJ+ASjNS+kRkvdaD2QawBKg930CCPhHgPwItP5PlgD0fI4J8AJKD10wIzS0LwEEEEAAAQQQQAABBGABymYjw7v7jg4wvcIDEBAdoLc+couZ3kmRXvAAAAAASUVORK5CYII=", "color": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAB2klEQVR4nO2Wy43DMAxEXZpKUxOqR8ftIq3sJkAMCAw/Q1KyskgOvDgmOW9IyTna7ef4z7FdwBdgt4B3BCj3qEKUdwV4iOv3+AWjP3O2A1SHaClSICuF0/VZAuJNKE1eldqwHS8KUAdrhADKghWQQGCIjPgOiBtDe5ebKgQRFa8VlyYVyTMhEADqTlR8JN+asglAd9RyRLqJ6HPPxNX1swC8Oy/BukQxUw8BUEGeaXECrd8188T30wUWAkAGznJ/9grBJiI7iDajDaOHWDKFPYOIkOJoSJ1OfWWZehCAmZSA8IiHzLTGFgEY64wRraOeAwsg03hWqHo+GiC7Imj+dIDScofUm58CoIdYa45ARPLdh5g2kYpFPlSRfPc1KiXRRmMxCs2tXiRfM1MF6Ewx62ys+H181j0A3DnYAWBN1fV3+uoV4kx0AXAFrjzEpvsWAC3SGaeQa3AMNL+3V6AQADd2TYQmHoHg6ovuIwAH48YpspJAalFzaD4Vz948XgDOMcRpb4T6ZIqb7jiCThk2KeuQuaNGVKEmPOHImDm3ThCkcVGEd7BGGMByjrvjq+N9t5YogAdkifBZACOItFrSqqSEzwYYo7TX9TmjzO63AuDS2C7gC7BbQDb+ABsIW1Mrdup3AAAAAElFTkSuQmCC", "mask": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABPElEQVR4nO2W0Q3DIAxEOxqjsQTz8NktukqrSo2UHgYMscG0fNxPhMw9c4bcwuN+W1nTDWyA2Qa0ALxRsQDeC59GlUD8PEAUjkCP4hUAMneDVfSzASobn7UEgAvfmUXFzxqTAK5gHNUCMQQgZ95DvR6IIQAYG8ocQkZLANzOIoQJAIxIC2xrfXWA4evNGZoNsGSE0JQrrHONsMMAlr9G0dxyD1kJYolfiTMExglj02J+aIRyUclFy0yESh2viTPIagC1zHtQ70yoAOS6zjmxHEzuNMQBKPMc4xwQCkIUAGPTc6tgPWwI1hMFaB1ArhBCBaDWqSuiTlYUADdICgnIB7pBKgDS5g+pARzffZCNDhUlT+yr+hJrawNsgJkAMaQ/ZaN1fn+aAazpPwAOCItKvPYMlSlNN7ABZhu4qhdWEphdlRGEGAAAAABJRU5ErkJggg=="};
 const previewDoc={id:1,title:"Ritratto.NEF",width:4436,height:5390,mode:"RGB",bitsPerChannel:8,selection:{bounds:null},activeLayers:[]};
@@ -207,11 +271,18 @@ const flows={
   "Food / still life":["Esposizione e contrasto","Color grading","Nitidezza e rumore"],
   "Fashion editoriale":["Alterazione marionetta","Capelli","Luce e flare","Color grading"]
 };
-function status(message,error=false){$("status").textContent=message;$("status").className=error?"error":""}
+function status(message,error=false){
+  const box=$("status");box.textContent=message;box.className=error?"error":"";
+  box.style.display=message?"block":"none";
+  $("panelScroll").style.bottom=message?"72px":"0px";
+}
 function refresh(){
-  $("doc").textContent=app.documents.length
-    ? "●  "+app.activeDocument.title+" · "+Math.round(app.activeDocument.width)+" × "+Math.round(app.activeDocument.height)+" px"
-    : "○  Nessun documento aperto";
+  const name=$("doc"),meta=$("docMeta");
+  if(!app.documents.length){name.textContent="Nessun documento aperto";meta.textContent="";return}
+  const d=app.activeDocument,title=String(d.title);
+  name.textContent="●  "+(title.length>22?title.slice(0,19)+"…":title);
+  name.title=title;
+  meta.textContent=Math.round(d.width)+" × "+Math.round(d.height)+" px";
 }
 function doc(){if(!app.documents.length)throw Error("Apri una fotografia in Photoshop.");return app.activeDocument}
 async function play(commands){
@@ -247,10 +318,10 @@ const groupIcons={"Studio":"studio","Colore":"color","Pelle e beauty":"beauty","
 let selectedFlow=null;
 function nav(){
   $("nav").innerHTML="";
-  pages.forEach(p=>{
+  pages.forEach((p,index)=>{
     const tab=iconButton(p,navIcons[p],()=>{
-      if(busy)return;page=p;chosen=null;selectedFlow=null;render();
-    },page===p?"tab active":"tab");
+      page=p;chosen=null;selectedFlow=null;render();
+    },(page===p?"tab active":"tab")+" tab-"+index);
     tab.setAttribute("aria-current",page===p?"page":"false");
     $("nav").appendChild(tab);
   });
@@ -1222,10 +1293,12 @@ async function productCopy(background){
   });
 }
 async function runSafe(fn){
-  if(busy)return;busy=true;status("Elaborazione…");
+  if(busy){status("Operazione in corso. Puoi cambiare sezione mentre Photoshop termina.");return}
+  busy=true;status("Elaborazione…");
+  const reminder=setTimeout(()=>{if(busy)status("Photoshop sta ancora elaborando. Controlla eventuali finestre di dialogo aperte.")},20000);
   try{const msg=await fn();status(msg||"Operazione completata. Verifica il risultato in Photoshop.");}
   catch(e){status(String(e.message||e),true)}
-  finally{busy=false;refresh()}
+  finally{clearTimeout(reminder);busy=false;refresh()}
 }
 async function adjustment(type,name,values){
   await play([{_obj:"make",_target:[{_ref:"adjustmentLayer"}],using:{_obj:"adjustmentLayer",name,type:{_obj:type,...values}}}]);

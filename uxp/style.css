@@ -127,3 +127,67 @@ button:focus,.tab:focus,.tool-row:focus { outline:1px solid var(--accent); outli
 button:disabled { opacity:.5; cursor:default }
 .tab { flex-direction:column; padding:4px 1px 5px }
 .tab .ui-icon { margin:0 0 2px; width:14px; height:14px; min-width:14px }
+
+/* UXP: elementi div espliciti e regioni ancorate al pannello. */
+#panelShell { display:block; overflow:hidden }
+.panel-header { position:absolute; top:0; left:0; right:0; height:144px;
+  padding:8px 10px 0; display:block; background:var(--bg); overflow:hidden }
+.masthead { display:flex; flex-direction:row; align-items:center; height:32px; margin:0 0 6px }
+.brand-mark { flex-shrink:0; width:28px; height:28px; margin-right:8px }
+.brand-block { display:block; flex:1; min-width:0 }
+.brand,.sub,.version { display:block; white-space:nowrap }
+.brand { font-size:15px; line-height:17px }
+.sub { font-size:9px; line-height:11px; margin:0 }
+.version { flex-shrink:0; margin-left:5px }
+.document { display:block; width:100%; min-height:24px; padding:4px 7px;
+  white-space:normal; overflow-wrap:break-word; word-break:break-word; line-height:15px }
+#nav { display:flex; flex-direction:row; flex-wrap:wrap; width:100%;
+  margin:6px 0 0; padding:0; border:0 }
+#nav .tab { display:flex; flex:0 0 50%; width:50%; height:27px; min-height:27px;
+  flex-direction:row; align-items:center; justify-content:flex-start;
+  padding:3px 6px; margin:0; border:0; border-bottom:2px solid transparent;
+  white-space:nowrap; font-size:11px }
+#nav .tab.active { border-bottom-color:var(--accent) }
+#nav .tab .ui-icon { flex-shrink:0; width:14px; height:14px; min-width:14px; margin:0 5px 0 0 }
+#nav .tab span { display:block; white-space:nowrap; line-height:16px }
+#panelScroll { position:absolute; top:144px; left:0; right:0; bottom:0;
+  width:auto; min-height:0; padding:4px 10px 12px; overflow-x:hidden; overflow-y:auto }
+.panel-footer { display:flex; flex-wrap:wrap; margin-top:12px; padding-top:8px; border-top:1px solid var(--line) }
+.panel-footer button { margin:2px 4px 2px 0 }
+#status:not(:empty) { position:absolute; left:8px; right:8px; bottom:4px;
+  margin:0; padding:7px; height:62px; max-height:62px; overflow:auto; z-index:4;
+  background:var(--surface); border:1px solid var(--line) }
+#panelShell.has-status #panelScroll { bottom:72px }
+
+/* Evita che UXP comprima intestazione, documento e schede sulla stessa riga. */
+.panel-header { height:150px; padding:8px 10px 0 }
+.masthead { height:32px; margin:0 }
+.document { position:absolute; top:44px; left:10px; right:10px; width:auto;
+  height:35px; min-height:0; padding:2px 6px; overflow:hidden }
+#doc { display:block; line-height:15px; font-size:11px; white-space:nowrap; overflow:hidden }
+#docMeta { display:block; line-height:12px; font-size:10px; white-space:nowrap; color:var(--muted) }
+#nav { position:absolute; display:block; top:84px; left:10px; right:10px;
+  width:auto; height:56px; margin:0; padding:0; border:0 }
+#nav .tab { position:absolute; width:50%; height:27px; min-height:0; flex:none;
+  padding:3px 4px; display:flex; flex-direction:row; justify-content:flex-start;
+  align-items:center; overflow:hidden; font-size:11px }
+#nav .tab-0 { top:0; left:0 }
+#nav .tab-1 { top:0; left:50% }
+#nav .tab-2 { top:28px; left:0 }
+#nav .tab-3 { top:28px; left:50% }
+#nav .tab .ui-icon { margin:0 4px 0 0; width:14px; height:14px; min-width:14px }
+#nav .tab span { display:block; line-height:15px; white-space:nowrap }
+#panelScroll { top:150px; bottom:0; }
+
+.masthead { position:absolute; top:8px; left:10px; right:10px; display:block }
+.brand-mark { position:absolute; top:0; left:0; margin:0 }
+.brand-block { position:absolute; top:0; left:36px; right:47px }
+.version { position:absolute; top:5px; right:0; margin:0; padding:2px 5px }
+#nav .tab { display:block; text-align:left }
+#nav .tab .ui-icon { position:absolute; left:4px; top:5px; margin:0 }
+#nav .tab span { position:absolute; left:23px; top:4px; margin:0 }
+#status { position:absolute; left:8px; right:8px; bottom:4px; margin:0;
+  padding:7px; height:62px; max-height:62px; overflow:auto; z-index:4;
+  background:var(--surface); border:1px solid var(--line) }
+#status.error { border-color:#865349 }
+#panelScroll { display:block }

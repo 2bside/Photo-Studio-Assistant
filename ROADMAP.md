@@ -80,3 +80,10 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Test GUI simulati per navigazione, ricerca e pulsanti.
 - Restano da verificare il pannello installato, i dialoghi Adobe interattivi,
   i profili di stampa e Windows.
+
+## 0.11.2 · Intestazione e navigazione
+
+- Separati logo, documento e schede con posizioni esplicite.
+- Schede su due righe e scorrimento indipendente.
+- Navigazione disponibile durante l’elaborazione e promemoria per operazioni lente.
+- Test di navigazione simulata e pacchetto locale verificati.
