@@ -43,8 +43,8 @@ function byText(root,name){return find(root,n=>n.textContent===name)}
  ctx.pending=()=>new Promise(resolve=>{finish=resolve});
  const work=vm.runInContext("runSafe(pending)",ctx);
  assert.equal(roots.panelScroll.style.bottom,"72px");
- tab("Colore").onclick();assert.ok(byText(roots.view,"Applica grading"));
- finish("Completato");await work;
+ tab("Colore").onclick();assert.ok(byText(roots.view,"Conferma grading"));
+ await Promise.resolve();finish("Completato");await work;
  vm.runInContext('status("")',ctx);assert.equal(roots.panelScroll.style.bottom,"0px");
  assert.equal(roots.status.style.display,"none");
  tab("Export").onclick();assert.ok(byText(roots.view,"Riprova solo i file falliti"));

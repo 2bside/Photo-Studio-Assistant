@@ -94,3 +94,11 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Rilevamento della lingua UXP e percorsi in sei lingue, con fallback inglese.
 - Verifica automatica di copertura, percorsi e fallback.
 - Da verificare in Photoshop con installazioni nelle diverse lingue e con le versioni che espongono funzioni Adobe recenti.
+
+## 0.13.0 · Anteprima prima della conferma
+
+- Rinominato Aggiorna pannello.
+- Anteprime su documenti temporanei per i controlli compatibili.
+- Anteprima della selezione Beauty con tolleranza e bordo.
+- Test simulati di aggiornamento, annullamento, errore e cambio documento.
+- Da verificare in Photoshop su foto reali e selezioni complesse.

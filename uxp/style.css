@@ -199,3 +199,9 @@ button:disabled { opacity:.5; cursor:default }
 .menu-path { display:block; color:var(--accent); background:#222d28; border-radius:4px;
   padding:4px 6px; margin-top:4px; font-size:11px; white-space:normal; word-break:break-word }
 .flow-hint { color:var(--muted); font-size:11px; margin:2px 6px 8px; word-break:break-word }
+
+.preview-card { display:block; background:#25332e; border:1px solid #40574a;
+  border-radius:8px; padding:9px; margin:10px 0 }
+.preview-card strong { color:var(--accent); font-size:13px }
+.preview-card p { margin:5px 0; overflow-wrap:anywhere }
+.preview-card button { margin:3px 4px 3px 0 }

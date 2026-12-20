@@ -1,10 +1,10 @@
-# Photo Studio Assistant · 0.12.0
+# Photo Studio Assistant · 0.13.0
 
 Prima implementazione UXP per Photoshop desktop, in italiano. Il pannello è in `uxp/`. Il file `mockup.html` resta una simulazione indipendente del progetto grafico.
 
 ## Installazione sperimentale
 
-Il file `releases/PhotoStudioAssistant-0.12.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
+Il file `releases/PhotoStudioAssistant-0.13.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
 
 Il CCX è stato confezionato localmente come archivio con manifest alla radice. La struttura ZIP è stata verificata, l’installazione tramite Creative Cloud non è stata collaudata. Adobe raccomanda UXP Developer Tool per il confezionamento ufficiale. Il comando è **Package** dal menu del plugin.
 
@@ -197,3 +197,11 @@ Il pannello rileva la lingua dell’interfaccia tramite `uxp.host.uiLocale`. Le 
 I percorsi sono indicativi e possono variare con versione, sistema operativo e disponibilità delle funzioni. Le funzioni Adobe generative possono richiedere connessione e crediti. I test delle lingue sono simulati, la verifica dei nomi effettivi richiede Photoshop nelle rispettive lingue.
 
 Riferimenti Adobe: [host UXP](https://developer.adobe.com/photoshop/uxp/2022/uxp-api/reference-js/modules/uxp/host-information/host) e [Photoshop Core](https://developer.adobe.com/photoshop/uxp/2022/ps-reference/media/photoshopcore).
+
+## Anteprima dei cursori · 0.13.0
+
+Aggiorna pannello rilegge nome e dimensioni del documento attivo. Spostando i cursori di colore, Beauty, dettaglio, effetti, forma e degli strumenti compatibili viene creata una scheda temporanea PS Anteprima. I risultati si aggiornano dopo una breve pausa. Conferma chiude l’anteprima ed esegue l’operazione normale. Annulla chiude la copia senza salvarla.
+
+Per la selezione Beauty, memorizza l’area e aggiungi campioni prima di regolare tolleranza e bordo. La selezione di anteprima appare nella copia. Conferma selezione la calcola sul documento originale. Se Photoshop non conserva una selezione nella copia, il pannello segnala il limite e permette la conferma diretta.
+
+Le copie grandi possono richiedere tempo e memoria. Il comportamento di duplicazione, selezione e attivazione delle schede va verificato in Photoshop.

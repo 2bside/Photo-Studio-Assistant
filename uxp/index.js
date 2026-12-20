@@ -61,7 +61,7 @@ const guidePhrases={
   source:["Apri la foto e seleziona il livello da usare.","Open the photo and select the layer to use.","Ouvrez la photo et sélectionnez le calque.","Öffnen Sie das Foto und wählen Sie die Ebene.","Abre la foto y selecciona la capa.","Abra a foto e selecione a camada."],
   area:["Delimita la zona sulla foto, lasciando un piccolo margine.","Outline the area in the photo, leaving a small margin.","Délimitez la zone avec une petite marge.","Markieren Sie den Bereich mit etwas Rand.","Delimita la zona dejando un pequeño margen.","Delimite a área deixando uma pequena margem."],
   sample:["Seleziona un piccolo campione del colore e premi Aggiungi campione. Ripeti per altre tonalità.","Select a small color sample and press Aggiungi campione. Repeat for other tones.","Sélectionnez un petit échantillon et appuyez sur Aggiungi campione. Répétez pour les autres tons.","Wählen Sie eine kleine Farbprobe und drücken Sie Aggiungi campione. Wiederholen Sie dies für weitere Töne.","Selecciona una pequeña muestra y pulsa Aggiungi campione. Repite para otros tonos.","Selecione uma pequena amostra e pressione Aggiungi campione. Repita para outros tons."],
-  beauty:["Dopo i campioni premi Calcola selezione. Controlla i bordi prima di applicare.","After sampling, press Calcola selezione. Check edges before applying.","Après les échantillons, appuyez sur Calcola selezione. Vérifiez les bords.","Drücken Sie nach den Farbproben Calcola selezione. Prüfen Sie die Ränder.","Tras muestrear, pulsa Calcola selezione. Revisa los bordes.","Após as amostras, pressione Calcola selezione. Verifique as bordas."],
+  beauty:["Dopo i campioni premi Conferma selezione. Controlla i bordi prima di applicare.","After sampling, press Conferma selezione. Check edges before applying.","Après les échantillons, appuyez sur Conferma selezione. Vérifiez les bords.","Drücken Sie nach den Farbproben Conferma selezione. Prüfen Sie die Ränder.","Tras muestrear, pulsa Conferma selezione. Revisa los bordes.","Após as amostras, pressione Conferma selezione. Verifique as bordas."],
   adjust:["Regola i valori nel pannello e premi il pulsante di applicazione.","Adjust the panel values and press its apply button.","Réglez les valeurs du panneau puis lancez l’application.","Passen Sie die Werte an und starten Sie die Anwendung.","Ajusta los valores del panel y pulsa aplicar.","Ajuste os valores do painel e pressione aplicar."],
   check:["Controlla il risultato al 100% e regola l’opacità del livello se necessario.","Inspect at 100% and adjust layer opacity if needed.","Vérifiez à 100 % et ajustez l’opacité du calque si nécessaire.","Prüfen Sie bei 100 % und ändern Sie bei Bedarf die Ebenendeckkraft.","Revisa al 100 % y ajusta la opacidad de la capa si hace falta.","Confira a 100% e ajuste a opacidade da camada se necessário."],
   neutral:["Nello sviluppo Camera Raw usa il contagocce su un riferimento neutro, poi regola esposizione e temperatura.","In Camera Raw, use the white balance eyedropper on a neutral reference, then adjust exposure and temperature.","Dans Camera Raw, utilisez la pipette sur une référence neutre, puis réglez exposition et température.","Nutzen Sie in Camera Raw die Pipette auf einem neutralen Punkt und passen Sie Belichtung und Temperatur an.","En Camera Raw usa el cuentagotas en una referencia neutra y ajusta exposición y temperatura.","No Camera Raw use o conta-gotas em uma referência neutra e ajuste exposição e temperatura."],
@@ -259,6 +259,90 @@ async function play(commands){
 async function modal(label,fn){
   return core.executeAsModal(async()=>fn(),{commandName:label});
 }
+// Preview documents are disposable. The source is touched only on confirmation.
+let previewSession=null,previewCleanup=Promise.resolve();
+async function selectPreviewDocument(id){
+  if(!Array.from(app.documents).some(d=>d.id===id))throw Error("Il documento originale non è più aperto.");
+  if(app.activeDocument.id!==id)await modal("Seleziona documento",()=>play([{_obj:"select",_target:[{_ref:"document",_id:id}]}]));
+}
+async function closePreviewCopy(session){
+  if(session.previewId==null)return;
+  const copy=Array.from(app.documents).find(d=>d.id===session.previewId);
+  if(copy&&copy.id!==session.sourceId)await modal("Chiudi anteprima",()=>copy.closeWithoutSaving());
+  session.previewId=null;
+}
+function discardPreview(){
+  const session=previewSession;
+  if(!session)return previewCleanup;
+  previewSession=null;session.closed=true;clearTimeout(session.timer);
+  previewCleanup=previewCleanup.catch(()=>{}).then(async()=>{
+    await session.queue.catch(()=>{});
+    const active=app.documents.length?app.activeDocument.id:null;
+    const restore=active===session.previewId||active===session.sourceId;
+    await closePreviewCopy(session);
+    if(restore&&Array.from(app.documents).some(d=>d.id===session.sourceId))await selectPreviewDocument(session.sourceId);
+    if(session.message)session.message.textContent="Anteprima chiusa. Nessuna modifica all’originale.";
+  });
+  return previewCleanup;
+}
+function attachPreview(parent,read,build,merged=false){
+  const owner={},card=el("div","preview-card"),message=el("p","muted","Sposta un cursore. Il risultato appare nella scheda temporanea PS Anteprima. Conferma per applicare, oppure annulla.");
+  card.appendChild(el("strong","","Anteprima"));
+  card.appendChild(message);
+  card.appendChild(button("Mostra anteprima",()=>requestPreview(),"secondary"));
+  card.appendChild(button("Annulla anteprima",()=>discardPreview().catch(e=>status(String(e.message||e),true)),"quiet"));
+  parent.appendChild(card);
+  function requestPreview(){
+    if(busy){message.textContent="Attendi il completamento dell’operazione.";return}
+    try{
+      if(previewSession&&previewSession.owner!==owner){message.textContent="Annulla l’altra anteprima o conferma la selezione prima di continuare.";return}
+      if(!previewSession){
+        const source=doc();
+        previewSession={owner,sourceId:source.id,previewId:null,queue:Promise.resolve(),ready:previewCleanup,closed:false,message,revision:0};
+      }
+      const session=previewSession;
+      clearTimeout(session.timer);
+      const revision=++session.revision;
+      message.textContent="Preparazione anteprima…";
+      session.timer=setTimeout(()=>{
+        session.queue=session.queue.catch(()=>{}).then(async()=>{
+          await session.ready.catch(()=>{});
+          if(session.closed||revision!==session.revision)return;
+          const source=Array.from(app.documents).find(d=>d.id===session.sourceId);
+          if(!source)throw Error("Riapri la foto originale.");
+          const active=app.activeDocument.id;
+          if(active!==session.sourceId&&active!==session.previewId)throw Error("È attivo un altro documento. Annulla l’anteprima e riprova.");
+          const values=read();
+          await closePreviewCopy(session);
+          if(session.closed)return;
+          await selectPreviewDocument(source.id);
+          const copy=await modal("Crea anteprima",()=>source.duplicate("PS Anteprima · "+source.title,merged));
+          if(!copy||copy.id===source.id)throw Error("Impossibile creare la copia di anteprima.");
+          session.previewId=copy.id;
+          if(session.closed)return;
+          if(app.activeDocument.id!==copy.id)await selectPreviewDocument(copy.id);
+          if(values.requireSelection){
+            const a=source.selection.bounds,b=copy.selection.bounds;
+            if(!a||!b||["left","top","right","bottom"].some(k=>a[k]!==b[k]))
+              throw Error("La copia non conserva la selezione. Conferma direttamente sulla foto originale.");
+          }
+          await build(values,copy);
+          if(!session.closed)message.textContent="Anteprima visibile nella scheda PS Anteprima. Conferma dal pannello per applicare.";
+        }).catch(async e=>{
+          if(session.closed)return;
+          try{
+            const active=app.documents.length?app.activeDocument.id:null;
+            const restore=active===session.previewId||active===session.sourceId;
+            await closePreviewCopy(session);
+            if(restore)await selectPreviewDocument(session.sourceId);
+          }catch(cleanupError){status("Controlla le schede di anteprima · "+String(cleanupError.message||cleanupError),true)}
+          message.textContent="Anteprima non disponibile · "+String(e.message||e);
+        });
+      },650);
+    }catch(e){message.textContent=String(e.message||e)}
+  }
+  return requestPreview;
+}
 function button(label,fn,cls="tool"){
   const b=document.createElement("button");b.className=cls;b.textContent=label;b.onclick=fn;return b
 }
@@ -309,6 +393,7 @@ function section(v,title,caption){
   else if(title==="Batch Export")appendActionGuide(v,"Batch Export");
 }
 function render(){
+  if(previewSession)discardPreview().catch(e=>status(String(e.message||e),true));
   $("panelScroll").scrollTop=0;
   nav();refresh();const v=$("view");v.innerHTML="";
   if(page==="Export"){renderExport(v);return}
@@ -411,7 +496,7 @@ function recordLayer(d){
   if(!layer)throw Error("Photoshop non ha selezionato il livello creato.");
   return {docId:d.id,layerId:layer.id};
 }
-async function applyGrade(settings){
+async function applyGrade(settings,track=true){
   const d=doc();
   if(d.selection.bounds)throw Error("Deseleziona l’area per applicare il grading a tutta la foto.");
   if(d.mode!==constants.DocumentMode.RGB)throw Error("Il grading richiede un documento RGB.");
@@ -419,7 +504,7 @@ async function applyGrade(settings){
     await adjustment("curves","PS · Grading · "+settings.look,{
       adjustment:gradeCurveData(settings.look,settings.strength,settings)
     });
-    lastGrade=recordLayer(d);
+    if(track)lastGrade=recordLayer(d);
     return "Grading creato su un livello Curve. Confronta il livello con la foto sottostante.";
   });
 }
@@ -534,11 +619,12 @@ function renderColorStudio(v,back){
   card.appendChild(el("h2","","Look"));
   const look=el("select");Object.keys(gradeLooks).forEach(n=>{
     const o=el("option","",n);o.value=n;look.appendChild(o);
-  });look.value=settings.look;look.onchange=()=>{settings.look=look.value};card.appendChild(look);
+  });look.value=settings.look;look.onchange=()=>{settings.look=look.value;preview()};card.appendChild(look);
+  let preview=()=>{};
   function range(parent,label,key,min,max,start){
     const l=el("label","range-label",label+" · "+start);
     const input=el("input");input.type="range";input.min=String(min);input.max=String(max);input.value=String(start);
-    input.oninput=()=>{settings[key]=Number(input.value);l.textContent=label+" · "+input.value};
+    input.oninput=()=>{settings[key]=Number(input.value);l.textContent=label+" · "+input.value;preview()};
     parent.appendChild(l);parent.appendChild(input);
   }
   range(card,"Intensità","strength",0,100,settings.strength);
@@ -547,7 +633,10 @@ function renderColorStudio(v,back){
   range(card,"Mezzitoni","mids",-15,15,settings.mids);
   range(card,"Luci","highlights",-15,15,settings.highlights);
   v.appendChild(el("div","guide","Deseleziona tutto per il grading globale. Il livello Curve resta modificabile in Photoshop."));
-  v.appendChild(button("Applica grading",()=>runSafe(()=>applyGrade(settings)),"primary"));
+  preview=attachPreview(v,()=>({...settings}),async values=>{
+    await applyGrade(values,false);
+  });
+  v.appendChild(button("Conferma grading",()=>runSafe(()=>applyGrade(settings)),"primary"));
   const compare=button("Mostra / nascondi ultimo grading",()=>runSafe(()=>toggleTracked(lastGrade)),"secondary");
   v.appendChild(compare);
   presetControls(v,"Colore",()=>settings,data=>reopenPreset("Colore",data));
@@ -693,8 +782,8 @@ async function addBeautySample(){
 async function buildBeautySelection(tolerance,softness){
   return modal("Selezione Beauty",()=>buildBeautySelectionInModal(tolerance,softness));
 }
-async function buildBeautySelectionInModal(tolerance,softness){
-  const d=doc(),s=beautyState(),depth=rgbDepth(d),box=s.box;
+async function buildBeautySelectionInModal(tolerance,softness,state){
+  const d=doc(),s=state||beautyState(),depth=rgbDepth(d),box=s.box;
   if(!s.samples.length)throw Error("Aggiungi almeno un campione di colore.");
   s.ready=false;
   const w=box.right-box.left,h=box.bottom-box.top,mask=new Uint8Array(w*h),tile=256;
@@ -791,15 +880,21 @@ function renderBeautyStudio(v,tool,back){
     function step(label,fn,cls){actions.appendChild(button(label,()=>runSafe(async()=>{const msg=await fn();redraw();return msg}),cls))}
     step("1 · Memorizza area",beginBeautyArea,"secondary");
     step("2 · Aggiungi campione",addBeautySample,"secondary");
+    let preview=()=>{},selectionPreview=()=>{};
     function range(parent,label,key,min,max,start,change){
       const l=el("label","range-label",label+" · "+start),i=el("input");
       i.type="range";i.min=String(min);i.max=String(max);i.value=String(start);
-      i.oninput=()=>{const value=Number(i.value);l.textContent=label+" · "+value;change(value)};
+      i.oninput=()=>{const value=Number(i.value);l.textContent=label+" · "+value;change(value);if(key==="tolerance"||key==="softness")selectionPreview();else preview()};
       parent.appendChild(l);parent.appendChild(i);
     }
     range(actions,"Tolleranza colore","tolerance",1,100,settings.tolerance,n=>{settings.tolerance=n;invalidate()});
     range(actions,"Bordo morbido","softness",0,100,softness,n=>{softness=n;invalidate()});
-    step("3 · Calcola selezione",()=>buildBeautySelection(settings.tolerance,softness),"primary");
+    selectionPreview=attachPreview(actions,()=>{
+      if(!beautySession||!beautySession.samples.length)throw Error("Memorizza l’area e aggiungi almeno un campione.");
+      return {state:{box:{...beautySession.box},samples:beautySession.samples.map(x=>[...x]),ready:false},
+        tolerance:settings.tolerance,softness};
+    },(values,copy)=>modal("Anteprima selezione Beauty",()=>buildBeautySelectionInModal(values.tolerance,values.softness,{...values.state,docId:copy.id})));
+    step("3 · Conferma selezione",()=>buildBeautySelection(settings.tolerance,softness),"primary");
     step("Usa selezione manuale",()=>{const d=doc();selectionBox(d);beautySession={docId:d.id,box:selectionBox(d),samples:[],ready:true};return "Selezione manuale pronta."},"quiet");
     const adjust=el("div","card");body.appendChild(adjust);
     adjust.appendChild(el("h2","","Regolazione"));
@@ -807,6 +902,7 @@ function renderBeautyStudio(v,tool,back){
     const label=el("label","","Colore uniforme "),check=el("input");
     check.type="checkbox";check.checked=settings.colorize;check.style.width="auto";
     check.onchange=()=>{
+      discardPreview().catch(e=>status(String(e.message||e),true));
       settings.colorize=check.checked;
       settings.hue=settings.colorize?((settings.hue%360)+360)%360:((settings.hue+180)%360+360)%360-180;
       if(settings.colorize)settings.sat=Math.max(0,settings.sat);
@@ -816,7 +912,11 @@ function renderBeautyStudio(v,tool,back){
     setting("Saturazione","sat",settings.colorize?0:-100,100);
     setting("Luminosità","light",-100,100);
     range(adjust,"Opacità","opacity",0,100,settings.opacity,n=>{settings.opacity=n});
-    adjust.appendChild(button("Applica su selezione",()=>runSafe(()=>{
+    preview=attachPreview(adjust,()=>{
+      if(!beautySession||beautySession.docId!==(previewSession?previewSession.sourceId:doc().id)||!beautySession.ready)throw Error("Calcola o conferma prima la selezione.");
+      return {settings:{...settings},target,requireSelection:true};
+    },values=>applyBeauty(values.target,values.settings,values.settings.opacity));
+    adjust.appendChild(button("Conferma su selezione",()=>runSafe(()=>{
       if(!beautySession||beautySession.docId!==doc().id||!beautySession.ready)
         throw Error("Calcola o conferma prima la selezione.");
       return applyBeauty(target,settings,settings.opacity);
@@ -838,7 +938,7 @@ function shapeBox(bounds,width,height,percent,feather){
     throw Error("Valori di trasformazione non validi.");
   return {bounds:b,scale:100+amount,feather:Math.min(soft,Math.floor(Math.min(w,h)/4))};
 }
-async function shapeCopy(kind,percent,feather,trace){
+async function shapeCopy(kind,percent,feather,trace,existing=false){
   const source=doc();
   if(source.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB.");
   const plan=kind==="Allungamento gambe"?shapeBox(source.selection.bounds,source.width,source.height,percent,feather):null;
@@ -846,8 +946,8 @@ async function shapeCopy(kind,percent,feather,trace){
   return modal("Copia forma · "+kind,async()=>{
     let copy;
     try{
-      copy=await source.duplicate("PS Forma · "+source.title,false);
-      if(!copy||copy.id===source.id||app.activeDocument.id!==copy.id)throw Error("Copia non attiva.");
+      copy=existing?source:await source.duplicate("PS Forma · "+source.title,false);
+      if(!copy||(!existing&&copy.id===source.id)||app.activeDocument.id!==copy.id)throw Error("Copia non attiva.");
       if(copy.selection.bounds)await copy.selection.deselect();
       const top=copy.layers[0];
       if(!top)throw Error("Documento senza livelli.");
@@ -887,19 +987,21 @@ function renderShapeStudio(v,t,back){
   v.appendChild(el("p","intro",t[2]));
   const legs=t[1]==="Allungamento gambe";
   const c=el("div","card");v.appendChild(c);
-  let percent=5,feather=20;
+  let percent=5,feather=20,preview=()=>{};
   if(legs){
     function range(label,min,max,value,change){
       const l=el("label","range-label",label+" · "+value),i=el("input");
       i.type="range";i.min=String(min);i.max=String(max);i.value=String(value);
-      i.oninput=()=>{change(Number(i.value));l.textContent=label+" · "+i.value};
+      i.oninput=()=>{change(Number(i.value));l.textContent=label+" · "+i.value;preview()};
       c.appendChild(l);c.appendChild(i);
     }
     range("Allungamento %",1,15,percent,n=>percent=n);
     range("Sfumatura px",0,100,feather,n=>feather=n);
   }
   c.appendChild(el("p","muted","La copia conserva i livelli originali. Il comando usa gli appunti di sistema per il livello composito."));
-  c.appendChild(button(legs?"Crea copia e allunga":"Prepara copia avanzata",()=>runSafe(()=>shapeCopy(t[1],percent,feather)),"primary"));
+  if(legs)preview=attachPreview(v,()=>({percent,feather,requireSelection:true}),values=>
+    shapeCopy("Allungamento gambe",values.percent,values.feather,null,true));
+  c.appendChild(button(legs?"Conferma allungamento":"Prepara copia avanzata",()=>runSafe(()=>shapeCopy(t[1],percent,feather)),"primary"));
 }
 async function placeEffect(effect,opacity,blend,scale){
   const d=doc();
@@ -923,16 +1025,19 @@ function renderEffectStudio(v,t,back){
   section(v,"Effect Studio","EFFETTI");
   v.appendChild(el("p","intro","Inserisci una texture locale su un livello modificabile."));
   const c=el("div","card");v.appendChild(c);
+  let preview=()=>{};
   function select(label,values){c.appendChild(el("label","",label));const n=el("select");
-    values.forEach(x=>{const o=el("option","",x);o.value=x;n.appendChild(o)});n.value=values[0];c.appendChild(n);return n}
+    values.forEach(x=>{const o=el("option","",x);o.value=x;n.appendChild(o)});n.value=values[0];n.onchange=()=>preview();c.appendChild(n);return n}
   const effect=select("Effetto",["pioggia","polvere","luce"]),blend=select("Fusione",["Scolora","Normale"]);
   effect.value=t[1]==="Luce e flare"?"luce":"pioggia";
   function range(label,min,max,start){const l=el("label","range-label",label+" · "+start),i=el("input");
     i.type="range";i.min=String(min);i.max=String(max);i.value=String(start);
-    i.oninput=()=>l.textContent=label+" · "+i.value;c.appendChild(l);c.appendChild(i);return i}
+    i.oninput=()=>{l.textContent=label+" · "+i.value;preview()};c.appendChild(l);c.appendChild(i);return i}
   const opacity=range("Opacità %",0,100,65),scale=range("Scala %",50,150,100);
   v.appendChild(el("div","guide","L’effetto viene centrato sul documento. Sposta il livello o aggiungi una maschera per limitarlo a una zona."));
-  v.appendChild(button("Inserisci effetto",()=>runSafe(()=>placeEffect(effect.value,Number(opacity.value),blend.value,Number(scale.value))),"primary"));
+  preview=attachPreview(v,()=>({effect:effect.value,opacity:Number(opacity.value),blend:blend.value,scale:Number(scale.value)}),
+    values=>placeEffect(values.effect,values.opacity,values.blend,values.scale));
+  v.appendChild(button("Conferma effetto",()=>runSafe(()=>placeEffect(effect.value,Number(opacity.value),blend.value,Number(scale.value))),"primary"));
 }
 const adobeTools={
   "Camera Raw":{words:["camera raw","camera raw filter","filtro camera raw"],menu:"Filtro > Filtro Camera Raw",raster:"smart",cloud:false,steps:"Regola esposizione, bilanciamento del bianco e grading. Conferma nel filtro."},
@@ -1021,7 +1126,7 @@ function renderAdobeStudio(v,kind,back){
     return invokeAdobe(kind,input.value);
   }),"secondary"));
 }
-async function detailCopy(options){
+async function detailCopy(options,existing=false){
   const d=doc(),amount=Number(options.amount),radius=Number(options.radius),threshold=Number(options.threshold),median=Number(options.median);
   if(d.mode!==constants.DocumentMode.RGB||![constants.BitsPerChannelType.EIGHT,constants.BitsPerChannelType.SIXTEEN].includes(d.bitsPerChannel))
     throw Error("Usa un documento RGB a 8 o 16 bit.");
@@ -1029,8 +1134,8 @@ async function detailCopy(options){
     !Number.isInteger(threshold)||threshold<0||threshold>50||!Number.isInteger(median)||median<0||median>3)
     throw Error("Valori dettaglio non validi.");
   return modal("Dettaglio su copia",async()=>{
-    const copy=await d.duplicate("PS Dettaglio · "+d.title,true);
-    if(!copy||copy.id===d.id)throw Error("Copia non valida.");
+    const copy=existing?d:await d.duplicate("PS Dettaglio · "+d.title,true);
+    if(!copy||(!existing&&copy.id===d.id))throw Error("Copia non valida.");
     const base=copy.layers[0],layer=await base.duplicate();
     layer.name="PS · Dettaglio";
     if(median)await layer.applyMedianNoise(median);
@@ -1044,15 +1149,17 @@ function renderDetailStudio(v,t,back){
   v.appendChild(el("div","guide","Valuta la foto al 100%. La nitidezza può migliorare il contrasto dei bordi. Un fuori fuoco forte può essere irrecuperabile."));
   const c=el("div","card");v.appendChild(c);
   const options={amount:80,radius:1,threshold:3,median:0};
+  let preview=()=>{};
   function range(label,key,min,max,step){
     const l=el("label","range-label",label+" · "+options[key]),i=el("input");i.type="range";
     i.min=String(min);i.max=String(max);i.step=String(step);i.value=String(options[key]);
-    i.oninput=()=>{options[key]=Number(i.value);l.textContent=label+" · "+i.value};c.appendChild(l);c.appendChild(i);
+    i.oninput=()=>{options[key]=Number(i.value);l.textContent=label+" · "+i.value;preview()};c.appendChild(l);c.appendChild(i);
   }
   range("Fattore %","amount",1,200,1);range("Raggio px","radius",0.1,10,0.1);
   range("Soglia","threshold",0,50,1);range("Filtro mediana px","median",0,3,1);
   c.appendChild(el("p","muted","Mediana 0 disattiva il filtro. Valori maggiori possono ridurre il dettaglio fine."));
-  v.appendChild(button("Crea copia e applica",()=>runSafe(()=>detailCopy(options)),"primary"));
+  preview=attachPreview(v,()=>({...options}),values=>detailCopy(values,true),true);
+  v.appendChild(button("Conferma dettaglio su copia",()=>runSafe(()=>detailCopy(options)),"primary"));
   v.appendChild(el("p","muted",guidePath(["filter","noise","reduce"])));
 }
 function renderTool(v,t){
@@ -1077,13 +1184,13 @@ function renderToolContent(v,t){
   v.appendChild(el("p","intro",t[2]));
   appendActionGuide(v,t[1]);
   if(guided.includes(t[3]))return;
-  const settings={};
+  const settings={};let preview=()=>{};
   if(["brightness","curves","hue","masked","teeth"].includes(t[3])){
     const c=el("div","card");c.appendChild(el("h2","","Regolazioni"));
     function slider(label,min,max,start,key){
       const l=el("label","",label+" · "+start);c.appendChild(l);
       const input=el("input");input.type="range";input.min=String(min);input.max=String(max);input.value=String(start);
-      settings[key]=start;input.oninput=()=>{settings[key]=Number(input.value);l.textContent=label+" · "+input.value};c.appendChild(input);
+      settings[key]=start;input.oninput=()=>{settings[key]=Number(input.value);l.textContent=label+" · "+input.value;preview()};c.appendChild(input);
     }
     if(t[3]==="brightness"){slider("Luminosità",-100,100,0,"brightness");slider("Contrasto",-100,100,0,"contrast")}
     else if(t[3]==="curves"){
@@ -1106,7 +1213,7 @@ function renderToolContent(v,t){
     const c=el("div","card");const label=el("label","",t[3]==="frequency"?"Raggio sfocatura · 8 px":"Sfocatura ombra · 20 px");
     const slider=el("input");slider.type="range";slider.min="1";slider.max=t[3]==="frequency"?"50":"150";
     slider.value=t[3]==="frequency"?"8":"20";settings.radius=Number(slider.value);
-    slider.oninput=()=>{settings.radius=Number(slider.value);label.textContent="Sfocatura · "+slider.value+" px"};
+    slider.oninput=()=>{settings.radius=Number(slider.value);label.textContent="Sfocatura · "+slider.value+" px";preview()};
     c.appendChild(label);c.appendChild(slider);v.appendChild(c);
   }
   if(t[3]==="effect"){
@@ -1115,6 +1222,12 @@ function renderToolContent(v,t){
     (t[1]==="Luce e flare"?["luce"]:["pioggia","polvere"]).forEach(x=>select.appendChild(el("option","",x)));
     settings.effect=select.value|| (t[1]==="Luce e flare"?"luce":"pioggia");
     select.onchange=()=>settings.effect=select.value;c.appendChild(select);v.appendChild(c);
+  }
+  if(["brightness","hue","frequency","shadow"].includes(t[3])){
+    preview=attachPreview(v,()=>({...settings,requireSelection:t[3]==="shadow"}),values=>{
+      if(t[3]==="frequency")return frequencyCopy(doc(),values.radius||8,true);
+      return perform(t,values);
+    },t[3]==="frequency");
   }
   const run=button("Esegui",()=>runSafe(()=>perform(t,settings)),"primary");v.appendChild(run);
   if(t[3]==="subject"){
@@ -1139,7 +1252,7 @@ async function prepareFlow(name){
     return "Gruppo di lavoro preparato. Apri gli strumenti per applicare le regolazioni.";
   });
 }
-async function frequencyCopy(source,radius){
+async function frequencyCopy(source,radius,existing=false){
   if(source.selection.bounds)throw Error("Deseleziona tutto prima di separare le frequenze.");
   if(source.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB.");
   const depth=source.bitsPerChannel===constants.BitsPerChannelType.EIGHT?8:
@@ -1148,7 +1261,7 @@ async function frequencyCopy(source,radius){
   return modal("Separazione frequenze su copia",async()=>{
     let copy;
     try{
-      copy=await source.duplicate("PS frequenze · "+source.title,true);
+      copy=existing?source:await source.duplicate("PS frequenze · "+source.title,true);
       const base=copy.layers[0];
       const low=await base.duplicate();low.name="PS · Tono";await low.applyGaussianBlur(Math.min(50,Math.max(1,radius)));
       const high=await base.duplicate();high.name="PS · Texture";
@@ -1254,7 +1367,16 @@ async function runSafe(fn){
   if(busy){status("Operazione in corso. Puoi cambiare sezione mentre Photoshop termina.");return}
   busy=true;status("Elaborazione…");
   const reminder=setTimeout(()=>{if(busy)status("Photoshop sta ancora elaborando. Controlla eventuali finestre di dialogo aperte.")},20000);
-  try{const msg=await fn();status(msg||"Operazione completata. Verifica il risultato in Photoshop.");}
+  try{
+    if(previewSession&&app.documents.length&&![previewSession.sourceId,previewSession.previewId].includes(app.activeDocument.id))
+      throw Error("È attivo un altro documento. Annulla l’anteprima e seleziona la foto da modificare.");
+    const sourceId=previewSession&&previewSession.sourceId;
+    if(sourceId&&!Array.from(app.documents).some(d=>d.id===sourceId))
+      throw Error("Il documento originale non è più aperto. Annulla l’anteprima.");
+    await discardPreview();
+    if(sourceId&&(!app.documents.length||app.activeDocument.id!==sourceId))
+      throw Error("Seleziona il documento originale prima di confermare.");
+    const msg=await fn();status(msg||"Operazione completata. Verifica il risultato in Photoshop.");}
   catch(e){status(String(e.message||e),true)}
   finally{clearTimeout(reminder);busy=false;refresh()}
 }
