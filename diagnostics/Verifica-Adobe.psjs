@@ -1,0 +1,106 @@
+const {app,core,action,constants,imaging}=require("photoshop");
+function doc(){return app.activeDocument}
+async function modal(label,fn){return core.executeAsModal(async()=>fn(),{commandName:label})}
+async function play(cmd){const r=await action.batchPlay(cmd,{});for(const x of r)if(x._obj==="error")throw Error(x.message);return r}
+const adobeTools={
+  "Camera Raw":{words:["camera raw"],menu:"Filtro > Filtro Camera Raw",raster:"smart",cloud:false,steps:"Regola esposizione, bilanciamento del bianco e grading. Conferma nel filtro."},
+  "Neural Filters":{words:["neural filters","filtri neurali"],menu:"Filtro > Filtri neurali",raster:"pixel",cloud:true,steps:"Scegli il filtro disponibile e controlla l’output su nuovo livello. Alcuni filtri richiedono Internet."},
+  "Generative Fill":{words:["generative fill","riempimento generativo"],menu:"Riempimento generativo nella barra contestuale",raster:"selection",cloud:true,steps:"Seleziona l’area, apri Riempimento generativo e verifica prompt e crediti prima di generare."},
+  "Harmonize":{words:["harmonize","armonizza","armonizzazione"],menu:"Harmonize / Armonizza, se disponibile",raster:"layer",cloud:true,steps:"Seleziona il livello da integrare sopra lo sfondo. Verifica disponibilità e crediti."},
+  "Upscale":{words:["generative upscale","upscale generativo","ridimensionamento generativo"],menu:"Generative Upscale, se disponibile nella versione",raster:"layer",cloud:true,steps:"Scegli il fattore di ingrandimento e controlla crediti e dettagli della nuova immagine."}
+};
+let adobePrepared=null,adobeCommands={};
+function matchesAdobeTitle(kind,title){
+  const cfg=adobeTools[kind];if(!cfg||typeof title!=="string")return false;
+  const normalized=title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return cfg.words.some(w=>normalized.includes(w));
+}
+function commandNumber(value){
+  const n=Number(value);if(!Number.isSafeInteger(n)||n<=0)throw Error("Inserisci un ID comando positivo.");return n;
+}
+async function inspectAdobeCommand(kind,value){
+  const id=commandNumber(value),title=await core.getMenuCommandTitle({commandID:id});
+  if(!matchesAdobeTitle(kind,title))throw Error("Il titolo del comando non corrisponde a "+kind+" · "+String(title||"sconosciuto"));
+  const available=await core.getMenuCommandState({commandID:id});
+  return {id,title,available:!!available};
+}
+async function prepareAdobeCopy(kind){
+  const cfg=adobeTools[kind];if(!cfg)throw Error("Strumento Adobe non valido.");
+  const source=doc(),selection=source.selection.bounds;
+  if(cfg.raster==="selection"&&!selection)throw Error("Seleziona prima l’area da generare.");
+  return modal("Prepara "+kind,async()=>{
+    let copy,mask;
+    try{
+      if(cfg.raster==="selection"){
+        const b=selection;
+        mask=await imaging.getSelection({documentID:source.id,sourceBounds:{left:Math.floor(b.left),top:Math.floor(b.top),right:Math.ceil(b.right),bottom:Math.ceil(b.bottom)}});
+      }
+      copy=await source.duplicate("PS Adobe · "+kind+" · "+source.title,false);
+      if(!copy||copy.id===source.id||app.activeDocument.id!==copy.id)throw Error("Copia non attiva.");
+      if(cfg.raster==="smart"||cfg.raster==="pixel"){
+        if(copy.selection.bounds)await copy.selection.deselect();
+        const top=copy.layers[0];if(!top)throw Error("Documento senza livelli.");
+        await play([{_obj:"select",_target:[{_ref:"layer",_id:top.id}],makeVisible:false}]);
+        await top.copy(true);
+        await copy.paste();
+        const layer=copy.activeLayers[0];if(!layer||layer.id===top.id)throw Error("Livello composito non creato.");
+        layer.name="PS · "+kind;
+        if(cfg.raster==="smart")await play([{_obj:"newPlacedLayer"}]);
+      }else if(mask){
+        await imaging.putSelection({documentID:copy.id,imageData:mask.imageData,replace:true,
+          targetBounds:{left:mask.sourceBounds.left,top:mask.sourceBounds.top}});
+      }
+      adobePrepared={kind,docId:copy.id};
+      return "Copia preparata per "+kind+". Segui il comando indicato in Photoshop.";
+    }finally{if(mask)mask.imageData.dispose()}
+  });
+}
+async function invokeAdobe(kind,id){
+  if(!adobePrepared||adobePrepared.kind!==kind||doc().id!==adobePrepared.docId)
+    throw Error("Prepara prima la copia e mantienila attiva.");
+  const result=await inspectAdobeCommand(kind,id);
+  if(!result.available)throw Error("Comando non disponibile nel contesto attuale.");
+  if(!await core.performMenuCommand({commandID:result.id}))throw Error("Photoshop non ha eseguito il comando. Usa il menu indicato.");
+  return "Comando richiamato · "+result.title;
+}
+
+async function detailCopy(options){
+  const d=doc(),amount=Number(options.amount),radius=Number(options.radius),threshold=Number(options.threshold),median=Number(options.median);
+  if(d.mode!==constants.DocumentMode.RGB||![constants.BitsPerChannelType.EIGHT,constants.BitsPerChannelType.SIXTEEN].includes(d.bitsPerChannel))
+    throw Error("Usa un documento RGB a 8 o 16 bit.");
+  if(!Number.isInteger(amount)||amount<1||amount>200||!Number.isFinite(radius)||radius<0.1||radius>10||
+    !Number.isInteger(threshold)||threshold<0||threshold>50||!Number.isInteger(median)||median<0||median>3)
+    throw Error("Valori dettaglio non validi.");
+  return modal("Dettaglio su copia",async()=>{
+    const copy=await d.duplicate("PS Dettaglio · "+d.title,true);
+    if(!copy||copy.id===d.id)throw Error("Copia non valida.");
+    const base=copy.layers[0],layer=await base.duplicate();
+    layer.name="PS · Dettaglio";
+    if(median)await layer.applyMedianNoise(median);
+    await layer.applyUnSharpMask(amount,radius,threshold);
+    return "Dettaglio applicato su una copia. Controlla al 100% e regola l’opacità del livello.";
+  });
+}
+
+const results=[];let stage="campione";
+try{
+ let d;
+ await modal("Campione Adobe",async()=>{
+  d=await app.createDocument({name:"PSA Adobe test",width:400,height:400,resolution:72,mode:"RGBColorMode",fill:"white"});
+  await d.selection.selectRectangle({left:80,top:90,right:220,bottom:260});
+ });
+ stage="selezione";
+ results.push(await prepareAdobeCopy("Generative Fill"));
+ let c=doc(),b=c.selection.bounds;
+ if(!b||Math.abs(b.left-80)>1||Math.abs(b.bottom-260)>1)throw Error("Selezione non conservata.");
+ stage="Camera Raw";
+ results.push(await prepareAdobeCopy("Camera Raw"));
+ stage="dettaglio";
+ c=doc();await modal("Deseleziona",async()=>{if(c.selection.bounds)await c.selection.deselect()});
+ results.push(await detailCopy({amount:80,radius:1,threshold:3,median:1}));
+ stage="menu";
+ const title=await core.getMenuCommandTitle({commandID:1017});
+ results.push("Titolo comando di controllo · "+title);
+ if(matchesAdobeTitle("Camera Raw",title))throw Error("Titolo inatteso.");
+}catch(e){results.push("ERRORE "+stage+" · "+String(e.message||e))}
+await core.showAlert("Adobe test · "+results.join("\n")+"\nCopie sintetiche lasciate aperte.");

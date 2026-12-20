@@ -110,7 +110,7 @@ h1 { font-size:18px }
   <header class="masthead">
     <div class="brand-mark">PS</div>
     <div class="brand-block"><div class="brand">Photo Studio</div><div class="sub">ASSISTANT</div></div>
-    <div class="version">0.9.0</div>
+    <div class="version">0.10.0</div>
   </header>
   <div id="doc" class="document">Verifica documento…</div>
   <nav id="nav" aria-label="Sezioni"></nav>
@@ -847,7 +847,130 @@ function renderEffectStudio(v,t,back){
   v.appendChild(el("div","guide","L’effetto viene centrato sul documento. Sposta il livello o aggiungi una maschera per limitarlo a una zona."));
   v.appendChild(button("Inserisci effetto",()=>runSafe(()=>placeEffect(effect.value,Number(opacity.value),blend.value,Number(scale.value))),"primary"));
 }
+const adobeTools={
+  "Camera Raw":{words:["camera raw","camera raw filter","filtro camera raw"],menu:"Filtro > Filtro Camera Raw",raster:"smart",cloud:false,steps:"Regola esposizione, bilanciamento del bianco e grading. Conferma nel filtro."},
+  "Neural Filters":{words:["neural filters","filtri neurali"],menu:"Filtro > Filtri neurali",raster:"pixel",cloud:true,steps:"Scegli il filtro disponibile e controlla l’output su nuovo livello. Alcuni filtri richiedono Internet."},
+  "Generative Fill":{words:["generative fill","riempimento generativo"],menu:"Riempimento generativo nella barra contestuale",raster:"selection",cloud:true,steps:"Seleziona l’area, apri Riempimento generativo e verifica prompt e crediti prima di generare."},
+  "Harmonize":{words:["harmonize","armonizza","armonizzazione"],menu:"Harmonize / Armonizza, se disponibile",raster:"layer",cloud:true,steps:"Seleziona il livello da integrare sopra lo sfondo. Verifica disponibilità e crediti."},
+  "Upscale":{words:["generative upscale","upscale generativo","ridimensionamento generativo"],menu:"Generative Upscale, se disponibile nella versione",raster:"layer",cloud:true,steps:"Scegli il fattore di ingrandimento e controlla crediti e dettagli della nuova immagine."}
+};
+let adobePrepared=null,adobeCommands={};
+function matchesAdobeTitle(kind,title){
+  const cfg=adobeTools[kind];if(!cfg||typeof title!=="string")return false;
+  const normalized=title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/&/g,"").replace(/[.…]+$/g,"").trim();
+  return cfg.words.includes(normalized);
+}
+function commandNumber(value){
+  const n=Number(value);if(!Number.isSafeInteger(n)||n<=0)throw Error("Inserisci un ID comando positivo.");return n;
+}
+async function inspectAdobeCommand(kind,value){
+  const id=commandNumber(value),title=await core.getMenuCommandTitle({commandID:id});
+  if(!matchesAdobeTitle(kind,title))throw Error("Il titolo del comando non corrisponde a "+kind+" · "+String(title||"sconosciuto"));
+  const available=await core.getMenuCommandState({commandID:id});
+  return {id,title,available:!!available};
+}
+async function prepareAdobeCopy(kind){
+  const cfg=adobeTools[kind];if(!cfg)throw Error("Strumento Adobe non valido.");
+  const source=doc(),selection=source.selection.bounds;
+  if(cfg.raster==="selection"&&!selection)throw Error("Seleziona prima l’area da generare.");
+  return modal("Prepara "+kind,async()=>{
+    let copy,mask;
+    try{
+      if(cfg.raster==="selection"){
+        const b=selection;
+        mask=await imaging.getSelection({documentID:source.id,sourceBounds:{left:Math.floor(b.left),top:Math.floor(b.top),right:Math.ceil(b.right),bottom:Math.ceil(b.bottom)}});
+      }
+      copy=await source.duplicate("PS Adobe · "+kind+" · "+source.title,false);
+      if(!copy||copy.id===source.id||app.activeDocument.id!==copy.id)throw Error("Copia non attiva.");
+      if(cfg.raster==="smart"||cfg.raster==="pixel"){
+        if(copy.selection.bounds)await copy.selection.deselect();
+        const top=copy.layers[0];if(!top)throw Error("Documento senza livelli.");
+        await play([{_obj:"select",_target:[{_ref:"layer",_id:top.id}],makeVisible:false}]);
+        await top.copy(true);
+        await copy.paste();
+        const layer=copy.activeLayers[0];if(!layer||layer.id===top.id)throw Error("Livello composito non creato.");
+        layer.name="PS · "+kind;
+        if(cfg.raster==="smart")await play([{_obj:"newPlacedLayer"}]);
+      }else if(mask){
+        await imaging.putSelection({documentID:copy.id,imageData:mask.imageData,replace:true,
+          targetBounds:{left:mask.sourceBounds.left,top:mask.sourceBounds.top}});
+      }
+      adobePrepared={kind,docId:copy.id};
+      return "Copia preparata per "+kind+". Segui il comando indicato in Photoshop.";
+    }finally{if(mask)mask.imageData.dispose()}
+  });
+}
+async function invokeAdobe(kind,id){
+  if(!adobePrepared||adobePrepared.kind!==kind||doc().id!==adobePrepared.docId)
+    throw Error("Prepara prima la copia e mantienila attiva.");
+  const result=await inspectAdobeCommand(kind,id);
+  if(!result.available)throw Error("Comando non disponibile nel contesto attuale.");
+  if(!await core.performMenuCommand({commandID:result.id}))throw Error("Photoshop non ha eseguito il comando. Usa il menu indicato.");
+  return "Comando richiamato · "+result.title;
+}
+function renderAdobeStudio(v,kind,back){
+  const cfg=adobeTools[kind];
+  v.appendChild(button("← Strumenti",back,"back"));section(v,kind,"ADOBE");
+  const guide=el("div","guide");guide.appendChild(el("div","eyebrow","PASSAGGI"));
+  const list=el("ol");
+  ["Prepara una copia del documento.", "In Photoshop usa "+cfg.menu+".",cfg.steps].forEach(t=>list.appendChild(el("li","",t)));
+  guide.appendChild(list);v.appendChild(guide);
+  if(cfg.cloud)v.appendChild(el("p","muted","Alcune funzioni possono usare il cloud, richiedere accesso o consumare crediti. Controlla le opzioni Adobe prima di applicare."));
+  v.appendChild(button("Prepara copia",()=>runSafe(()=>prepareAdobeCopy(kind)),"primary"));
+  const card=el("div","card");v.appendChild(card);
+  card.appendChild(el("h2","","Comando di menu facoltativo"));
+  card.appendChild(el("p","muted","Per richiamare un comando registrato nella tua versione, inserisci l’ID ottenuto da Plugin > Sviluppo > Registra notifiche azione. Verifica il titolo prima dell’apertura."));
+  const input=el("input");input.type="number";input.placeholder="ID comando";input.value=adobeCommands[kind]||"";card.appendChild(input);
+  const label=el("p","muted","Comando non verificato.");card.appendChild(label);
+  card.appendChild(button("Verifica ID",()=>runSafe(async()=>{
+    const r=await inspectAdobeCommand(kind,input.value);adobeCommands[kind]=r.id;
+    label.textContent=r.title+(r.available?" · disponibile":" · non disponibile ora");return "Titolo verificato.";
+  }),"secondary"));
+  card.appendChild(button(cfg.cloud?"Apri comando Adobe · possibile cloud":"Apri comando Photoshop",()=>runSafe(()=>{
+    if(Number(input.value)!==adobeCommands[kind])throw Error("Verifica prima l’ID.");
+    return invokeAdobe(kind,input.value);
+  }),"secondary"));
+}
+async function detailCopy(options){
+  const d=doc(),amount=Number(options.amount),radius=Number(options.radius),threshold=Number(options.threshold),median=Number(options.median);
+  if(d.mode!==constants.DocumentMode.RGB||![constants.BitsPerChannelType.EIGHT,constants.BitsPerChannelType.SIXTEEN].includes(d.bitsPerChannel))
+    throw Error("Usa un documento RGB a 8 o 16 bit.");
+  if(!Number.isInteger(amount)||amount<1||amount>200||!Number.isFinite(radius)||radius<0.1||radius>10||
+    !Number.isInteger(threshold)||threshold<0||threshold>50||!Number.isInteger(median)||median<0||median>3)
+    throw Error("Valori dettaglio non validi.");
+  return modal("Dettaglio su copia",async()=>{
+    const copy=await d.duplicate("PS Dettaglio · "+d.title,true);
+    if(!copy||copy.id===d.id)throw Error("Copia non valida.");
+    const base=copy.layers[0],layer=await base.duplicate();
+    layer.name="PS · Dettaglio";
+    if(median)await layer.applyMedianNoise(median);
+    await layer.applyUnSharpMask(amount,radius,threshold);
+    return "Dettaglio applicato su una copia. Controlla al 100% e regola l’opacità del livello.";
+  });
+}
+function renderDetailStudio(v,t,back){
+  v.appendChild(button("← Strumenti",back,"back"));section(v,"Detail Studio","DETTAGLIO");
+  v.appendChild(el("p","intro","Prepara una copia composita e applica nitidezza su un livello separato."));
+  v.appendChild(el("div","guide","Valuta la foto al 100%. La nitidezza può migliorare il contrasto dei bordi. Un fuori fuoco forte può essere irrecuperabile."));
+  const c=el("div","card");v.appendChild(c);
+  const options={amount:80,radius:1,threshold:3,median:0};
+  function range(label,key,min,max,step){
+    const l=el("label","range-label",label+" · "+options[key]),i=el("input");i.type="range";
+    i.min=String(min);i.max=String(max);i.step=String(step);i.value=String(options[key]);
+    i.oninput=()=>{options[key]=Number(i.value);l.textContent=label+" · "+i.value};c.appendChild(l);c.appendChild(i);
+  }
+  range("Fattore %","amount",1,200,1);range("Raggio px","radius",0.1,10,0.1);
+  range("Soglia","threshold",0,50,1);range("Filtro mediana px","median",0,3,1);
+  c.appendChild(el("p","muted","Mediana 0 disattiva il filtro. Valori maggiori possono ridurre il dettaglio fine."));
+  v.appendChild(button("Crea copia e applica",()=>runSafe(()=>detailCopy(options)),"primary"));
+  v.appendChild(el("p","muted","Per la riduzione rumore avanzata usa Filtro > Disturbo > Riduzione disturbo su un livello avanzato."));
+}
 function renderTool(v,t){
+  if(adobeTools[t[1]]&&(t[0]==="Adobe"||t[1]==="Camera Raw")){
+    renderAdobeStudio(v,t[1],()=>{chosen=null;render()});return
+  }
+  if(t[0]==="Dettaglio"){renderDetailStudio(v,t,()=>{chosen=null;render()});return}
   if(t[3]==="effect"){renderEffectStudio(v,t,()=>{chosen=null;render()});return}
   if(t[3]==="shape"){renderShapeStudio(v,t,()=>{chosen=null;render()});return}
   if(["beauty","masked","teeth"].includes(t[3])){

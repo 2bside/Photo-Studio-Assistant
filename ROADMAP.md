@@ -48,3 +48,11 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Batch Export con selezione documenti, varianti social, nomi univoci, report e interruzione tra file.
 - Prova sintetica Photoshop 2027 per inserimento effetto ed esportazione JPEG, PNG e TIFF riuscita.
 - Restano da verificare interfaccia installata, interruzione interattiva e batch su fotografie reali. Prossime attività sono integrazioni Adobe e collaudo di distribuzione.
+
+## Avanzamento 0.10.0
+
+- Adobe Studio prepara copie e selezioni per Camera Raw, Neural Filters, Generative Fill, Harmonize e Upscale.
+- Richiamo facoltativo tramite ID menu registrato, con verifica del titolo e disponibilità.
+- Detail Studio applica nitidezza e mediana su copia.
+- Prove sintetiche Photoshop riuscite per selezione, preparazione Camera Raw e dettaglio. Restano da verificare i singoli comandi Adobe interattivi, il pannello installato, ICC, batch reali e distribuzione macOS/Windows.
+- Il rilascio stabile 1.0 resta subordinato al collaudo di installazione e qualità.

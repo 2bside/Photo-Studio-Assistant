@@ -1,10 +1,10 @@
-# Photo Studio Assistant · 0.9.0
+# Photo Studio Assistant · 0.10.0
 
 Prima implementazione UXP per Photoshop desktop, in italiano. Il pannello è in `uxp/`. Il file `mockup.html` resta una simulazione indipendente del progetto grafico.
 
 ## Installazione sperimentale
 
-Il file `releases/PhotoStudioAssistant-0.9.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
+Il file `releases/PhotoStudioAssistant-0.10.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
 
 Il CCX è stato confezionato localmente come archivio con manifest alla radice. La struttura ZIP è stata verificata, l’installazione tramite Creative Cloud non è stata collaudata. Adobe raccomanda UXP Developer Tool per il confezionamento ufficiale. Il comando è **Package** dal menu del plugin.
 
@@ -142,3 +142,13 @@ In Export scegli i documenti aperti, le impostazioni principali e le eventuali v
 Un errore di salvataggio può lasciare un file incompleto nella cartella. Controlla gli errori riportati prima di consegnare i file. I preset Export salvano le impostazioni principali. Le varianti social si selezionano per ogni batch.
 
 Test con `node tests/batch.js` e `diagnostics/Verifica-Batch-Effetti.psjs`. Esiti in `COLLAUDO-0.9.0.md`.
+
+## Adobe e Detail Studio · 0.10.0
+
+In Strumenti > Adobe prepara una copia per Camera Raw, Neural Filters, Generative Fill, Harmonize o Upscale. Segui il percorso indicato nel menu Photoshop. Per Generative Fill seleziona prima l’area. Camera Raw prepara un livello avanzato, Neural Filters un livello pixel. La preparazione dei livelli può usare gli appunti di sistema.
+
+Il richiamo diretto è facoltativo. Registra le notifiche azione da Plugin > Sviluppo in Photoshop, recupera il commandID e inseriscilo nella scheda. Il pannello verifica titolo e disponibilità prima di invocarlo sulla copia preparata. L’ID vale per la sessione. Le funzioni generative possono richiedere Internet, accesso e crediti. Il richiamo diretto delle singole funzioni Adobe richiede verifica nella propria versione.
+
+In Strumenti > Dettaglio crea una copia con livello di nitidezza regolabile e filtro mediana facoltativo. Per la riduzione rumore avanzata segui il filtro nativo Photoshop. La nitidezza non recupera dettagli assenti per forte fuori fuoco.
+
+Test locali con `node tests/adobe.js`. Vedi `COLLAUDO-0.10.0.md`. Riferimento API per i comandi menu https://developer.adobe.com/photoshop/uxp/2022/ps-reference/media/photoshopcore

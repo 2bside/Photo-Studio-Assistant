@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const s=fs.readFileSync(path.join(__dirname,"../uxp/index.js"),"utf8"),ctx=vm.createContext({});
+vm.runInContext(s.slice(s.indexOf("const adobeTools="),s.indexOf("async function inspectAdobeCommand(")),ctx);
+const run=x=>vm.runInContext(x,ctx);
+assert.equal(run('matchesAdobeTitle("Neural Filters","Filtri neurali")'),true);
+assert.equal(run('matchesAdobeTitle("Camera Raw","Filtro Camera Raw")'),true);
+assert.equal(run('matchesAdobeTitle("Camera Raw","Seleziona tutto")'),false);
+assert.equal(run('matchesAdobeTitle("Upscale","Generative Upscale")'),true);
+assert.throws(()=>run('commandNumber(-1)'));
+assert.throws(()=>run('commandNumber("abc")'));
+assert.equal(run('commandNumber("1017")'),1017);
+console.log("OK · verifica comandi Adobe");
