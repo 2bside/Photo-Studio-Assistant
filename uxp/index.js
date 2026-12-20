@@ -441,6 +441,9 @@ function colorDistanceMask(bytes,n,w,h,samples,tolerance,softness){
   return mask;
 }
 async function sampleBeautyColor(d,box){
+  return modal("Campione Beauty",()=>sampleBeautyColorInModal(d,box));
+}
+async function sampleBeautyColorInModal(d,box){
   const depth=rgbDepth(d),w=box.right-box.left,h=box.bottom-box.top;
   const scale=Math.min(1,96/w,96/h);
   let p,m;
@@ -483,6 +486,9 @@ async function addBeautySample(){
   return "Campione aggiunto · RGB "+rgb.join(", ");
 }
 async function buildBeautySelection(tolerance,softness){
+  return modal("Selezione Beauty",()=>buildBeautySelectionInModal(tolerance,softness));
+}
+async function buildBeautySelectionInModal(tolerance,softness){
   const d=doc(),s=beautyState(),depth=rgbDepth(d),box=s.box;
   if(!s.samples.length)throw Error("Aggiungi almeno un campione di colore.");
   s.ready=false;
@@ -506,13 +512,13 @@ async function buildBeautySelection(tolerance,softness){
   }
   if(!nonzero)throw Error("Nessun pixel corrispondente. Aumenta la tolleranza o aggiungi un campione.");
   if(app.activeDocument.id!==d.id)throw Error("Il documento attivo è cambiato.");
-  return modal("Selezione Beauty",async()=>{
+  {
     const img=await imaging.createImageDataFromBuffer(mask,{width:w,height:h,components:1,colorSpace:"Grayscale",colorProfile:"Gray Gamma 2.2"});
     try{await imaging.putSelection({documentID:d.id,imageData:img,replace:true,targetBounds:{left:box.left,top:box.top}})}
     finally{img.dispose()}
     s.ready=true;
     return "Selezione creata. Controlla i bordi in Photoshop prima di applicare.";
-  });
+  }
 }
 async function applyBeauty(target,settings,opacity){
   const d=doc();await requireSelection(d);
@@ -522,6 +528,12 @@ async function applyBeauty(target,settings,opacity){
     if(layer)layer.opacity=Math.max(0,Math.min(100,opacity));
     return "Regolazione Beauty creata sulla selezione. Rifinisci la maschera in Photoshop.";
   });
+}
+async function activateSelectionTool(toolId){
+  if(!["marqueeRectTool","lassoTool"].includes(toolId))throw Error("Strumento non valido.");
+  doc();
+  await modal("Attiva strumento di selezione",()=>play([{_obj:"select",_target:[{_ref:toolId}],_options:{dialogOptions:"silent"}}]));
+  return "Strumento attivo. Disegna la selezione sulla foto.";
 }
 function renderBeautyStudio(v,tool,back){
   beautySession=null;
@@ -544,11 +556,24 @@ function renderBeautyStudio(v,tool,back){
     const session=beautySession&&app.documents.length&&beautySession.docId===app.activeDocument.id?beautySession:null;
     const steps=el("div","guide");
     steps.appendChild(el("div","eyebrow","SELEZIONE ASSISTITA"));
-    const ol=el("ol");
-    ["Disegna un rettangolo attorno alla zona e memorizza l’area.",
-      "Seleziona una piccola parte del colore da includere e aggiungi il campione. Ripeti per altre tonalità.",
-      "Calcola la selezione e controlla i bordi in Photoshop."].forEach(t=>ol.appendChild(el("li","",t)));
-    steps.appendChild(ol);body.appendChild(steps);
+    function guideStep(ico,title,description,toolId){
+      const row=el("div","selection-step");
+      row.appendChild(icon(ico));
+      const content=el("div","selection-step-content");
+      content.appendChild(el("strong","",title));
+      content.appendChild(el("p","muted",description));
+      if(toolId){
+        const label=toolId==="marqueeRectTool"?"Selezione rettangolare":"Lazo";
+        const activate=button("",()=>runSafe(()=>activateSelectionTool(toolId)),"quiet selection-tool-button");
+        activate.appendChild(icon(ico));activate.appendChild(el("span","","Attiva · "+label));
+        content.appendChild(activate);
+      }
+      row.appendChild(content);steps.appendChild(row);
+    }
+    guideStep("marquee","1 · Seleziona l’area","Trascina un rettangolo attorno alla zona, poi premi Memorizza area.", "marqueeRectTool");
+    guideStep("lasso","2 · Campiona il colore","Usa rettangolo o lazo su una piccola zona del colore. Premi Aggiungi campione e ripeti se serve.", "lassoTool");
+    guideStep("mask","3 · Controlla i bordi","Premi Calcola selezione. In Photoshop usa Seleziona e maschera per rifinire i bordi.");
+    body.appendChild(steps);
     const actions=el("div","card");body.appendChild(actions);
     const stateLabel=el("p","muted",session?"Area memorizzata · "+session.samples.length+" / 8 campioni"+(session.ready?" · selezione pronta":""):"Area non memorizzata");
     actions.appendChild(stateLabel);
@@ -777,7 +802,8 @@ async function invokeAdobe(kind,id){
     throw Error("Prepara prima la copia e mantienila attiva.");
   const result=await inspectAdobeCommand(kind,id);
   if(!result.available)throw Error("Comando non disponibile nel contesto attuale.");
-  if(!await core.performMenuCommand({commandID:result.id}))throw Error("Photoshop non ha eseguito il comando. Usa il menu indicato.");
+  const invoked=await core.executeAsModal(async()=>core.performMenuCommand({commandID:result.id}),{commandName:"Apri "+result.title,interactive:true});
+  if(!invoked)throw Error("Photoshop non ha eseguito il comando. Usa il menu indicato.");
   return "Comando richiamato · "+result.title;
 }
 function renderAdobeStudio(v,kind,back){
@@ -974,7 +1000,7 @@ async function contactShadow(d,radius){
   const b=d.selection.bounds;
   const box={left:Math.max(0,b.left),top:Math.max(0,b.top),right:Math.min(d.width,b.right),bottom:Math.min(d.height,b.bottom)};
   if(box.right<=box.left||box.bottom<=box.top)throw Error("Selezione fuori dal documento.");
-  const [r]=await action.batchPlay([{_obj:"get",_target:[{_ref:"layer",_enum:"ordinal",_value:"targetEnum"}],_options:{dialogOptions:"silent"}}],{});
+  const [r]=await modal("Leggi livello prodotto",()=>action.batchPlay([{_obj:"get",_target:[{_ref:"layer",_enum:"ordinal",_value:"targetEnum"}],_options:{dialogOptions:"silent"}}],{}));
   const id=r.layerID;
   function find(layers){for(const l of layers){if(l.id===id)return l;if(l.layers){const found=find(l.layers);if(found)return found}}}
   const subject=find(d.layers);if(!subject)throw Error("Seleziona il livello del prodotto.");
@@ -1140,6 +1166,9 @@ function skinMetrics(a,mask,n,sn,width,height){
     clipped:100*clipped/count,localContrast:pairs?contrast/pairs:0};
 }
 async function analyze(d){
+  return modal("Analisi pelle",()=>analyzeInModal(d));
+}
+async function analyzeInModal(d){
   await requireSelection(d);
   const bounds=d.selection.bounds;
   const region={left:Math.max(0,Math.floor(bounds.left)),top:Math.max(0,Math.floor(bounds.top)),

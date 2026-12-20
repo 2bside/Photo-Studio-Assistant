@@ -8,7 +8,16 @@ def arc(x,y,r,a=0,b=360):
     p=[(x+r*math.cos(math.radians(a+(b-a)*i/48)),y+r*math.sin(math.radians(a+(b-a)*i/48))) for i in range(49)]
     return line(*p)
 def rect(x,y,w,h):return line((x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y))
+def dashed(a,b):
+    return [((a[0]+(b[0]-a[0])*i/8,a[1]+(b[1]-a[1])*i/8),
+             (a[0]+(b[0]-a[0])*(i+.55)/8,a[1]+(b[1]-a[1])*(i+.55)/8)) for i in range(8)]
+def dashed_rect(x,y,w,h):
+    pts=[(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)]
+    return [seg for a,b in zip(pts,pts[1:]) for seg in dashed(a,b)]
 icons={
+ 'marquee':dashed_rect(3,5,18,14),
+ 'lasso':arc(11,10,7,30,355)+line((18,10),(15,15),(10,18),(8,21),(11,22),(14,20)),
+ 'mask':dashed_rect(3,3,18,18)+arc(12,9,3)+arc(12,20,7,205,335),
  'studio':rect(3,5,18,14)+arc(12,12,4)+line((7,5),(9,2),(15,2),(17,5)),
  'portrait':arc(12,8,4)+arc(12,23,9,200,340),
  'beauty':line((12,2),(14.5,9.5),(22,12),(14.5,14.5),(12,22),(9.5,14.5),(2,12),(9.5,9.5),(12,2)),

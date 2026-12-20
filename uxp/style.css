@@ -102,3 +102,11 @@ h1 { font-size:18px }
 .hist-bar { width:100%; background:var(--accent); border-radius:2px 2px 0 0 }
 .metric-line { font-size:12px; margin:5px 0; overflow-wrap:anywhere }
 .range-label { display:block; margin-top:8px }
+.selection-step { display:flex; align-items:flex-start; gap:9px; padding:9px 0; border-top:1px solid #40574a }
+.selection-step:first-of-type { margin-top:5px }
+.selection-step > .ui-icon { width:20px; height:20px; min-width:20px; margin-top:2px }
+.selection-step-content { flex:1; min-width:0 }
+.selection-step-content p { margin:3px 0 6px; font-size:12px; line-height:1.4 }
+.selection-step-content button { margin:0 }
+.selection-tool-button { display:inline-flex; align-items:center; gap:5px }
+.selection-tool-button .ui-icon { width:14px; height:14px }

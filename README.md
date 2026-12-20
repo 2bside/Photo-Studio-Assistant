@@ -1,10 +1,10 @@
-# Photo Studio Assistant · 0.10.0
+# Photo Studio Assistant · 0.10.1
 
 Prima implementazione UXP per Photoshop desktop, in italiano. Il pannello è in `uxp/`. Il file `mockup.html` resta una simulazione indipendente del progetto grafico.
 
 ## Installazione sperimentale
 
-Il file `releases/PhotoStudioAssistant-0.10.0.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
+Il file `releases/PhotoStudioAssistant-0.10.1.ccx` contiene il plugin per installazione locale. Aprilo con Creative Cloud Desktop e verifica che compaia nel menu Plugin di Photoshop. Prova prima su una copia di una foto.
 
 Il CCX è stato confezionato localmente come archivio con manifest alla radice. La struttura ZIP è stata verificata, l’installazione tramite Creative Cloud non è stata collaudata. Adobe raccomanda UXP Developer Tool per il confezionamento ufficiale. Il comando è **Package** dal menu del plugin.
 
@@ -152,3 +152,17 @@ Il richiamo diretto è facoltativo. Registra le notifiche azione da Plugin > Svi
 In Strumenti > Dettaglio crea una copia con livello di nitidezza regolabile e filtro mediana facoltativo. Per la riduzione rumore avanzata segui il filtro nativo Photoshop. La nitidezza non recupera dettagli assenti per forte fuori fuoco.
 
 Test locali con `node tests/adobe.js`. Vedi `COLLAUDO-0.10.0.md`. Riferimento API per i comandi menu https://developer.adobe.com/photoshop/uxp/2022/ps-reference/media/photoshopcore
+
+## Selezione assistita e ambiti modali · 0.10.1
+
+Il pannello attiva Selezione rettangolare e Lazo dai pulsanti con icona.
+Disegna la zona, memorizza l’area, seleziona piccoli campioni e calcola la selezione.
+Controlla i bordi con Seleziona e maschera prima di applicare.
+
+Lettura dei pixel, campionamento, analisi pelle e creazione della selezione
+vengono eseguiti in un ambito modale Photoshop. Anche la lettura del livello
+per l’ombra di contatto è protetta. Consulta [Adobe Execute as Modal](https://developer.adobe.com/photoshop/uxp/2022/ps-reference/media/executeasmodal).
+
+Per i controlli locali esegui `node tests/modal.js`.
+Il test simula le restrizioni modali dell’API.
+Il pannello aggiornato richiede l’installazione del nuovo CCX.

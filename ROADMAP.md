@@ -56,3 +56,10 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Detail Studio applica nitidezza e mediana su copia.
 - Prove sintetiche Photoshop riuscite per selezione, preparazione Camera Raw e dettaglio. Restano da verificare i singoli comandi Adobe interattivi, il pannello installato, ICC, batch reali e distribuzione macOS/Windows.
 - Il rilascio stabile 1.0 resta subordinato al collaudo di installazione e qualità.
+
+## 0.10.1 · Selezione assistita
+
+- Corretto l’ambito modale per campioni Beauty, selezione, analisi pelle e lettura del livello per l’ombra.
+- Aggiunti pulsanti con icone per attivare Selezione rettangolare e Lazo.
+- Aggiunto un test automatico delle restrizioni modali.
+- Da verificare nell’interfaccia UXP installata il percorso completo dei pulsanti.

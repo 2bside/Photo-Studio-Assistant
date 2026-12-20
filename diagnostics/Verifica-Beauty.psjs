@@ -61,6 +61,9 @@ function colorDistanceMask(bytes,n,w,h,samples,tolerance,softness){
   return mask;
 }
 async function sampleBeautyColor(d,box){
+  return modal("Campione Beauty",()=>sampleBeautyColorInModal(d,box));
+}
+async function sampleBeautyColorInModal(d,box){
   const depth=rgbDepth(d),w=box.right-box.left,h=box.bottom-box.top;
   const scale=Math.min(1,96/w,96/h);
   let p,m;
@@ -103,8 +106,12 @@ async function addBeautySample(){
   return "Campione aggiunto · RGB "+rgb.join(", ");
 }
 async function buildBeautySelection(tolerance,softness){
+  return modal("Selezione Beauty",()=>buildBeautySelectionInModal(tolerance,softness));
+}
+async function buildBeautySelectionInModal(tolerance,softness){
   const d=doc(),s=beautyState(),depth=rgbDepth(d),box=s.box;
   if(!s.samples.length)throw Error("Aggiungi almeno un campione di colore.");
+  s.ready=false;
   const w=box.right-box.left,h=box.bottom-box.top,mask=new Uint8Array(w*h),tile=256;
   let nonzero=0;
   for(let y=0;y<h;y+=tile)for(let x=0;x<w;x+=tile){
@@ -125,13 +132,13 @@ async function buildBeautySelection(tolerance,softness){
   }
   if(!nonzero)throw Error("Nessun pixel corrispondente. Aumenta la tolleranza o aggiungi un campione.");
   if(app.activeDocument.id!==d.id)throw Error("Il documento attivo è cambiato.");
-  return modal("Selezione Beauty",async()=>{
+  {
     const img=await imaging.createImageDataFromBuffer(mask,{width:w,height:h,components:1,colorSpace:"Grayscale",colorProfile:"Gray Gamma 2.2"});
     try{await imaging.putSelection({documentID:d.id,imageData:img,replace:true,targetBounds:{left:box.left,top:box.top}})}
     finally{img.dispose()}
     s.ready=true;
     return "Selezione creata. Controlla i bordi in Photoshop prima di applicare.";
-  });
+  }
 }
 async function applyBeauty(target,settings,opacity){
   const d=doc();await requireSelection(d);
@@ -141,6 +148,12 @@ async function applyBeauty(target,settings,opacity){
     if(layer)layer.opacity=Math.max(0,Math.min(100,opacity));
     return "Regolazione Beauty creata sulla selezione. Rifinisci la maschera in Photoshop.";
   });
+}
+async function activateSelectionTool(toolId){
+  if(!["marqueeRectTool","lassoTool"].includes(toolId))throw Error("Strumento non valido.");
+  doc();
+  await modal("Attiva strumento di selezione",()=>play([{_obj:"select",_target:[{_ref:toolId}],_options:{dialogOptions:"silent"}}]));
+  return "Strumento attivo. Disegna la selezione sulla foto.";
 }
 
 const results=[];let d;
