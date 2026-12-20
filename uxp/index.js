@@ -244,6 +244,40 @@ function appendActionGuide(parent,name){
   fold.body.appendChild(card);
 }
 
+Object.assign(menuWords,{
+  blurGroup:["Sfocatura","Blur","Flou","Weichzeichnungsfilter","Desenfocar","Desfoque"],
+  blurGallery:["Galleria sfocatura","Blur Gallery","Galerie d’effets de flou","Weichzeichnungsgalerie","Galería de efectos de desenfoque","Galeria de desfoque"],
+  tiltShift:["Scostamento inclinazione","Tilt-Shift","Bascule-Décentrement","Tilt-Shift","Cambio de inclinación","Inclinação e deslocamento"],
+  dissolve:["Dissolvi","Dissolve","Dissolution","Sprenkeln","Disolver","Dissolver"],
+  motionBlur:["Controllo movimento","Motion Blur","Flou directionnel","Bewegungsunschärfe","Desenfoque de movimiento","Desfoque de movimento"],
+  moveLabel:["Sposta","Move Tool","Outil Déplacement","Verschieben-Werkzeug","Mover","Mover"],
+  zoomLabel:["Zoom","Zoom Tool","Outil Zoom","Zoom-Werkzeug","Zoom","Zoom"],
+  handLabel:["Mano","Hand Tool","Outil Main","Hand-Werkzeug","Mano","Mão"],
+  eyedropLabel:["Contagocce","Eyedropper Tool","Outil Pipette","Pipette-Werkzeug","Cuentagotas","Conta-gotas"],
+  cloneLabel:["Timbro clone","Clone Stamp Tool","Outil Tampon de duplication","Kopierstempel-Werkzeug","Tampón de clonar","Carimbo"],
+  brushLabel:["Pennello","Brush Tool","Outil Pinceau","Pinsel-Werkzeug","Pincel","Pincel"],
+  exposure:["Esposizione","Exposure","Exposition","Belichtung","Exposición","Exposição"],
+  featherLabel:["Sfumatura","Feather","Contour progressif","Weiche Kante","Desvanecer","Difusão"]
+});
+Object.assign(guidePhrases,{
+  reelDissolve:["Seleziona il soggetto. Prepara la copia con fusione Dissolvi e fondo nero, poi applica Scostamento inclinazione sulla copia avanzata. Controlla il filtro avanzato.","Select the subject. Prepare the Dissolve copy on black, then apply Tilt-Shift to the smart layer. Check the smart filter.","Sélectionnez le sujet. Préparez la copie en Dissolution sur fond noir puis appliquez le filtre indiqué.","Wählen Sie das Motiv. Erstellen Sie die Kopie auf Schwarz und wenden Sie den Filter an.","Selecciona el sujeto. Prepara la copia en Disolver sobre negro y aplica el filtro indicado.","Selecione o assunto. Prepare a cópia com fundo preto e aplique o filtro indicado."],
+  reelCut:["Crea una copia con maschera del soggetto. Controlla capelli e bordi in Seleziona e maschera.","Create a copy with a subject mask. Check hair and edges in Select and Mask.","Créez une copie avec masque. Vérifiez cheveux et contours.","Erstellen Sie eine Kopie mit Maske. Prüfen Sie Haare und Kanten.","Crea una copia con máscara. Revisa cabello y bordes.","Crie uma cópia com máscara. Confira cabelo e bordas."],
+  reelSmoke:["Inserisci la texture di fumo su un livello separato. Spostala sul punto desiderato e usa una maschera per nascondere le parti in eccesso.","Place the smoke texture on a separate layer. Move it into position and mask excess areas.","Placez la fumée sur un calque séparé. Déplacez-la et masquez les parties inutiles.","Platzieren Sie den Rauch auf einer eigenen Ebene. Verschieben und maskieren Sie ihn.","Inserta el humo en una capa separada. Muévelo y oculta el exceso con una máscara.","Insira a fumaça em uma camada separada. Mova e oculte o excesso com máscara."],
+  reelRemove:["Prepara un livello vuoto. Nelle opzioni di Rimuovi attiva Campiona tutti i livelli se disponibile. Passa il pennello sulla spallina a piccoli tratti, evitando pelle e bordi del tessuto.","Prepare an empty layer. Enable Sample All Layers in Remove options if available. Paint over the strap in short strokes, avoiding skin and fabric edges.","Préparez un calque vide. Activez l’échantillonnage de tous les calques si disponible. Peignez la bretelle par petits traits.","Erstellen Sie eine leere Ebene. Aktivieren Sie bei Bedarf Alle Ebenen aufnehmen. Übermalen Sie den Träger in kurzen Strichen.","Prepara una capa vacía. Activa Muestrear todas las capas si está disponible. Pinta el tirante en trazos cortos.","Prepare uma camada vazia. Ative Amostrar todas as camadas se disponível. Pinte a alça em pequenos traços."],
+  reelLight:["Prepara una curva scura con maschera bianca. Seleziona la maschera, premi D e dipingi in nero dove vuoi ripristinare la luce. In Proprietà aumenta Sfumatura per ammorbidire il bordo.","Prepare a darkening curve with a white mask. Select the mask, press D and paint black to restore light. Increase Feather in Properties to soften the edge.","Préparez une courbe sombre avec masque blanc. Peignez en noir pour restaurer la lumière. Augmentez le contour progressif dans les propriétés.","Erstellen Sie eine dunkle Kurve mit weißer Maske. Malen Sie schwarz für mehr Licht. Erhöhen Sie die weiche Kante in Eigenschaften.","Prepara una curva oscura con máscara blanca. Pinta en negro para recuperar luz. Aumenta Desvanecer en Propiedades.","Prepare uma curva escura com máscara branca. Pinte de preto para recuperar luz. Aumente Difusão nas Propriedades."],
+  reelBlur:["Contorna la zona con il lazo. Regola angolo e distanza della sfocatura di movimento, controlla l’anteprima e conferma.","Outline the area with the lasso. Adjust motion blur angle and distance, preview and confirm.","Délimitez la zone au lasso. Réglez angle et distance, vérifiez l’aperçu puis validez.","Markieren Sie den Bereich mit dem Lasso. Stellen Sie Winkel und Abstand ein und prüfen Sie die Vorschau.","Delimita la zona con el lazo. Ajusta ángulo y distancia, revisa y confirma.","Contorne a área com o laço. Ajuste ângulo e distância, confira e confirme."],
+  reelTools:["Cerca uno strumento e premi il suo pulsante per attivarlo in Photoshop. Le voci seguono la lingua del menu di Photoshop.","Search for a tool and press its button to activate it in Photoshop. Labels follow the Photoshop menu language.","Recherchez un outil et activez-le avec son bouton. Les noms suivent la langue de Photoshop.","Suchen Sie ein Werkzeug und aktivieren Sie es per Schaltfläche. Die Namen folgen der Photoshop-Sprache.","Busca una herramienta y pulsa su botón para activarla. Los nombres siguen el idioma de Photoshop.","Procure uma ferramenta e pressione seu botão. Os nomes seguem o idioma do Photoshop."]
+});
+Object.assign(guideSpecs,{
+  "Dissolvi · Particelle":[["reelDissolve",["select","subject"]],["menu",["filter","blurGallery","tiltShift"]],["check"]],
+  "Sfocatura · Movimento":[["reelBlur",["toolbar","lasso"]],["menu",["filter","blurGroup","motionBlur"]],["check"]],
+  "Figura · Altera":[["videoSelect",["toolbar","lasso"]],["videoWarp",["edit","transformGroup","warp"]],["check"]],
+  "Ritaglio · Sfondo":[["reelCut",["select","subject"]],["maskCheck",["refine"]],["check"]],
+  "Fumo · Compositing":[["reelSmoke",["toolbar","moveLabel"]],["check"]],
+  "Spalline · Rimozione":[["reelRemove",["toolbar","removeTool"]],["check"]],
+  "Luce · Pennello e maschera":[["reelLight",["toolbar","brushLabel"]],["menu",["window","properties","featherLabel"]],["check"]],
+  "Tavolozza strumenti":[["reelTools",["toolbar"]]]
+});
 const catalog = [
   ["Studio","Gruppo di lavoro","Crea un gruppo vuoto per organizzare il ritocco.","group","Seleziona il gruppo e trascina al suo interno i livelli da organizzare."],
   ["Studio","Livelli di ritocco","Prepara un livello vuoto per il ritocco manuale.","layer","Usa il correttivo con Campiona tutti i livelli attivo."],
@@ -281,6 +315,14 @@ const catalog = [
   ["Adobe","Harmonize","Integra luce e colore in un composito.","guide","Se la tua versione lo supporta, seleziona il livello da integrare e cerca Harmonize nelle opzioni Adobe. Verifica il risultato."],
   ["Adobe","Generative Fill","Genera contenuto su una selezione.","guide","Seleziona l’area, scegli Riempimento generativo e verifica crediti e impostazioni prima di generare."],
   ["Adobe","Upscale","Valuta l’ingrandimento della foto.","guide","Verifica se Generative Upscale è disponibile nella tua versione. Controlla crediti e dettagli della copia generata."],
+  ["Reel studio","Dissolvi · Particelle","Prepara una silhouette con fusione Dissolvi e fondo nero.","reel",""],
+  ["Reel studio","Sfocatura · Movimento","Applica una scia direzionale alla zona scelta.","reel",""],
+  ["Reel studio","Figura · Altera","Prepara una copia locale per deformare la figura.","reel",""],
+  ["Reel studio","Ritaglio · Sfondo","Crea una copia con maschera del soggetto.","reel",""],
+  ["Reel studio","Fumo · Compositing","Inserisce una texture di fumo su un livello separato.","reel",""],
+  ["Reel studio","Spalline · Rimozione","Prepara la rimozione manuale su un livello vuoto.","reel",""],
+  ["Reel studio","Luce · Pennello e maschera","Prepara una curva scura per recuperare luce dipingendo sulla maschera.","reel",""],
+  ["Reel studio","Tavolozza strumenti","Attiva rapidamente gli strumenti di Photoshop.","reel",""],
   ["Tecniche video","Postura · Marionetta","Prepara una copia locale per correggere la postura con Marionetta.","videoWarp",""],
   ["Tecniche video","Mandibola · Altera","Prepara una copia locale per rifinire la linea mandibolare con Altera.","videoWarp",""],
   ["Tecniche video","Occhiaie · Luce locale","Schiarisci delicatamente le ombre sotto gli occhi con una curva mascherata.","videoLight",""],
@@ -1117,7 +1159,7 @@ function renderShapeStudio(v,t,back){
 }
 async function placeEffect(effect,opacity,blend,scale){
   const d=doc();
-  if(!["pioggia","polvere","luce"].includes(effect)||!["Normale","Scolora"].includes(blend))throw Error("Effetto non valido.");
+  if(!["pioggia","polvere","luce","fumo"].includes(effect)||!["Normale","Scolora"].includes(blend))throw Error("Effetto non valido.");
   if(!Number.isFinite(opacity)||opacity<0||opacity>100||!Number.isFinite(scale)||scale<50||scale>150)throw Error("Valori effetto non validi.");
   const entry=await fs.getEntryWithUrl("plugin:/assets/"+effect+".png"),token=fs.createSessionToken(entry);
   return placeEffectEntry(d,entry,token,effect,opacity,blend,scale);
@@ -1318,7 +1360,7 @@ async function selectedCompositeLayer(d,name){
 // Local retouching uses the user's selection and editable layers.
 async function videoRetouch(kind,options){
   const d=doc(),feather=Number(options.feather),strength=Number(options.strength);
-  if(!["posture","jaw","eyes","light","hair"].includes(kind)||!Number.isFinite(feather)||feather<0||feather>100||
+  if(!["posture","jaw","figure","eyes","light","hair"].includes(kind)||!Number.isFinite(feather)||feather<0||feather>100||
     !Number.isFinite(strength)||strength<0||strength>100)throw Error("Impostazioni non valide.");
   if(d.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB.");
   await requireSelection(d);
@@ -1335,7 +1377,7 @@ async function videoRetouch(kind,options){
         created=d.activeLayers[0];
         if(!created||previous.has(created.id))throw Error("Curva non creata.");
       }else{
-        created=await selectedCompositeLayer(d,"PS · "+({posture:"Postura",jaw:"Mandibola",hair:"Peli fini"}[kind]));
+        created=await selectedCompositeLayer(d,"PS · "+({posture:"Postura",jaw:"Mandibola",figure:"Figura",hair:"Peli fini"}[kind]));
         if(!created||previous.has(created.id))throw Error("Copia locale non riuscita.");
         if(d.selection.bounds)await d.selection.deselect();
         if(kind==="hair"){
@@ -1346,9 +1388,9 @@ async function videoRetouch(kind,options){
           created=d.activeLayers[0];
         }
       }
-      if(created&&kind!=="posture"&&kind!=="jaw")created.opacity=strength;
+      if(created&&!["posture","jaw","figure"].includes(kind))created.opacity=strength;
       if(d.selection.bounds)await d.selection.deselect();
-      return kind==="posture"||kind==="jaw"?"Livello avanzato pronto. Apri il comando indicato e conferma la trasformazione in Photoshop.":"Livello creato. Controlla bordi e texture e regola l’opacità.";
+      return ["posture","jaw","figure"].includes(kind)?"Livello avanzato pronto. Apri il comando indicato e conferma la trasformazione in Photoshop.":"Livello creato. Controlla bordi e texture e regola l’opacità.";
     }catch(e){
       if(created&&!previous.has(created.id))try{await created.delete()}catch(cleanupError){}
       throw e;
@@ -1388,11 +1430,161 @@ function renderVideoTechnique(v,t,back){
   controls.appendChild(button(warp?"Prepara livello avanzato":"Conferma ritocco",()=>runSafe(()=>videoRetouch(kind,{...settings})),"primary"));
   if(warp)controls.appendChild(el("p","muted",guideText("videoWarp")));
 }
+async function activateReelTool(id){
+  const allowed=["moveTool","marqueeRectTool","lassoTool","polygonalLassoTool","paintbrushTool","spotHealingBrushTool","cloneStampTool","removeTool","eyedropperTool","zoomTool","handTool"];
+  if(!allowed.includes(id))throw Error("Strumento non valido.");
+  doc();
+  await modal("Attiva strumento",()=>play([{_obj:"select",_target:[{_ref:id}],_options:{dialogOptions:"silent"}}]));
+  return "Strumento attivato in Photoshop.";
+}
+async function reelDissolve(options){
+  const d=doc(),opacity=Number(options.opacity);
+  if(!Number.isFinite(opacity)||opacity<0||opacity>100)throw Error("Opacità non valida.");
+  rgbDepth(d);await requireSelection(d);
+  return modal("Prepara particelle",async()=>{
+    let subject,background;
+    try{
+      subject=await selectedCompositeLayer(d,"PS · Particelle");
+      if(d.selection.bounds)await d.selection.deselect();
+      await play([{_obj:"newPlacedLayer"}]);subject=d.activeLayers[0];
+      subject.blendMode=constants.BlendMode.DISSOLVE;subject.opacity=opacity;
+      await play([{_obj:"make",_target:[{_ref:"contentLayer"}],using:{_obj:"contentLayer",name:"PS · Fondo nero",type:{_obj:"solidColorLayer",color:{_obj:"RGBColor",red:0,green:0,blue:0}}}}]);
+      background=d.activeLayers[0];background.move(subject,constants.ElementPlacement.PLACEAFTER);
+      return "Seleziona PS · Particelle e applica Scostamento inclinazione dalla Galleria sfocatura.";
+    }catch(e){if(background)try{await background.delete()}catch(_){} if(subject)try{await subject.delete()}catch(_){} throw e}
+  });
+}
+async function reelMotion(options){
+  const d=doc(),angle=Number(options.angle),distance=Number(options.distance);
+  if(!Number.isFinite(angle)||angle< -360||angle>360||!Number.isInteger(distance)||distance<1||distance>200)
+    throw Error("Angolo o distanza non validi.");
+  rgbDepth(d);await requireSelection(d);
+  return modal("Sfocatura movimento",async()=>{
+    let layer;
+    try{
+      layer=await selectedCompositeLayer(d,"PS · Movimento");
+      if(d.selection.bounds)await d.selection.deselect();
+      await layer.applyMotionBlur(angle,distance);
+      return "Sfocatura applicata su livello separato. Controlla i bordi.";
+    }catch(e){if(layer)try{await layer.delete()}catch(_){} throw e}
+  });
+}
+async function reelCutout(){
+  const source=doc();rgbDepth(source);
+  return modal("Ritaglio soggetto",async()=>{
+    let copy;
+    try{
+      copy=await source.duplicate("PS · Ritaglio · "+source.title,true);
+      const base=copy.layers[0],subject=await base.duplicate();
+      subject.name="PS · Soggetto";base.visible=false;
+      await play([{_obj:"autoCutout",sampleAllLayers:false}]);
+      if(!copy.selection.bounds)throw Error("Soggetto non rilevato.");
+      await play([{_obj:"make",new:{_class:"channel"},at:{_ref:"channel",_enum:"channel",_value:"mask"},using:{_enum:"userMaskEnabled",_value:"revealSelection"}}]);
+      if(copy.selection.bounds)await copy.selection.deselect();
+      return "Copia con maschera pronta. Controlla i bordi in Seleziona e maschera.";
+    }catch(e){if(copy)try{await copy.closeWithoutSaving()}catch(_){} throw e}
+  });
+}
+async function reelRemove(){
+  const d=doc();
+  return modal("Prepara rimozione",async()=>{
+    const layer=await d.createPixelLayer({name:"PS · Rimozione spalline"});
+    try{await play([{_obj:"select",_target:[{_ref:"removeTool"}],_options:{dialogOptions:"silent"}}])}
+    catch(e){try{await layer.delete()}catch(_){} throw e}
+    return "Attiva Campiona tutti i livelli nelle opzioni di Rimuovi e dipingi a piccoli tratti.";
+  });
+}
+async function reelLight(strength){
+  const d=doc();strength=Number(strength);
+  if(!Number.isFinite(strength)||strength<0||strength>100)throw Error("Intensità non valida.");
+  if(d.selection.bounds)throw Error("Deseleziona prima di creare la maschera bianca.");
+  return modal("Luce con maschera",async()=>{
+    await adjustment("curves","PS · Luce a pennello",curve(Math.round(128-strength*.65)));
+    await play([{_obj:"select",_target:[{_ref:"channel",_enum:"channel",_value:"mask"}],makeVisible:false},
+      {_obj:"select",_target:[{_ref:"paintbrushTool"}],_options:{dialogOptions:"silent"}}]);
+    return "Maschera selezionata. Premi D e dipingi in nero per ripristinare la luce.";
+  });
+}
+const reelTools=[
+  ["Sposta","moveTool","moveLabel"],["Selezione rettangolare","marqueeRectTool","marquee"],
+  ["Lazo","lassoTool","lasso"],["Lazo poligonale","polygonalLassoTool","polygonLasso"],
+  ["Pennello","paintbrushTool","brushLabel"],["Correttivo","spotHealingBrushTool","healing"],
+  ["Timbro clone","cloneStampTool","cloneLabel"],["Rimuovi","removeTool","removeTool"],
+  ["Contagocce","eyedropperTool","eyedropLabel"],["Zoom","zoomTool","zoomLabel"],["Mano","handTool","handLabel"]
+];
+function renderReelStudio(v,t,back){
+  v.appendChild(button("← Strumenti",back,"back"));
+  section(v,t[1],"REEL STUDIO");
+  const name=t[1];
+  const controls=accordion(v,"Comandi",true,"settings-fold").body;
+  const activate=id=>runSafe(()=>activateReelTool(id));
+  function range(label,settings,key,min,max,update=()=>{}){
+    const l=el("label","range-label",label+" · "+settings[key]),i=el("input");
+    i.type="range";i.min=String(min);i.max=String(max);i.value=String(settings[key]);
+    i.oninput=()=>{settings[key]=Number(i.value);l.textContent=label+" · "+i.value;update()};
+    controls.appendChild(l);controls.appendChild(i);
+  }
+  if(name==="Tavolozza strumenti"){
+    const input=el("input");input.type="search";input.placeholder="Cerca uno strumento";controls.appendChild(input);
+    const list=el("div");controls.appendChild(list);
+    function draw(){list.innerHTML="";const q=String(input.value||"").toLowerCase();
+      reelTools.filter(([label,,key])=>(label+" "+guidePath([key])).toLowerCase().includes(q)).forEach(([label,id,key])=>{
+        const ico=({moveTool:"tools",marqueeRectTool:"marquee",lassoTool:"lasso",polygonalLassoTool:"lasso",
+          paintbrushTool:"beauty",spotHealingBrushTool:"beauty",cloneStampTool:"layers",removeTool:"tools",
+          eyedropperTool:"color",zoomTool:"search",handTool:"tools"})[id];
+        list.appendChild(iconButton(guidePath([key]),ico,()=>activate(id),"secondary"));
+      });
+    }input.oninput=draw;draw();return;
+  }
+  if(name==="Ritaglio · Sfondo"){
+    controls.appendChild(button("Crea copia con maschera",()=>runSafe(reelCutout),"primary"));return;
+  }
+  if(name==="Spalline · Rimozione"){
+    controls.appendChild(button("Prepara livello e attiva Rimuovi",()=>runSafe(reelRemove),"primary"));return;
+  }
+  if(name==="Luce · Pennello e maschera"){
+    const settings={strength:35};range("Intensità %",settings,"strength",0,100);
+    controls.appendChild(button("Crea curva e attiva pennello",()=>runSafe(()=>reelLight(settings.strength)),"primary"));return;
+  }
+  if(name==="Fumo · Compositing"){
+    const settings={opacity:65,scale:100};let preview=()=>{};
+    range("Opacità %",settings,"opacity",0,100,()=>preview());
+    range("Scala %",settings,"scale",50,150,()=>preview());
+    const build=s=>placeEffect("fumo",s.opacity,"Scolora",s.scale);
+    preview=attachPreview(controls,()=>({...settings}),build,true);
+    controls.appendChild(button("Inserisci fumo",()=>runSafe(()=>build(settings)),"primary"));return;
+  }
+  controls.appendChild(button(guidePath(["toolbar","lasso"]),()=>activate("lassoTool"),"secondary"));
+  if(name==="Figura · Altera"){
+    controls.appendChild(button("Prepara livello avanzato",()=>runSafe(()=>videoRetouch("figure",{feather:8,strength:100})),"primary"));
+    controls.appendChild(el("p","menu-path",guidePath(["edit","transformGroup","warp"])));return;
+  }
+  if(name==="Dissolvi · Particelle"){
+    const settings={opacity:100};let preview=()=>{};
+    controls.appendChild(button(guidePath(["select","subject"]),()=>runSafe(async()=>{
+      doc();await modal("Seleziona soggetto",()=>play([{_obj:"autoCutout",sampleAllLayers:true}]));return "Controlla la selezione del soggetto.";
+    }),"secondary"));
+    range("Opacità %",settings,"opacity",0,100,()=>preview());
+    const build=s=>reelDissolve(s);
+    preview=attachPreview(controls,()=>({...settings,requireSelection:true}),build,true);
+    controls.appendChild(button("Prepara particelle",()=>runSafe(()=>build(settings)),"primary"));
+    controls.appendChild(el("p","menu-path",guidePath(["filter","blurGallery","tiltShift"])));return;
+  }
+  if(name==="Sfocatura · Movimento"){
+    const settings={angle:90,distance:45};let preview=()=>{};
+    range("Angolo °",settings,"angle",-180,180,()=>preview());
+    range("Distanza px",settings,"distance",1,200,()=>preview());
+    preview=attachPreview(controls,()=>({...settings,requireSelection:true}),reelMotion,true);
+    controls.appendChild(button("Conferma sfocatura",()=>runSafe(()=>reelMotion(settings)),"primary"));
+  }
+}
+
 function renderTool(v,t){
   const previous=activeGuideTool;activeGuideTool=t;
   try{return renderToolContent(v,t)}finally{activeGuideTool=previous}
 }
 function renderToolContent(v,t){
+  if(t[0]==="Reel studio"){renderReelStudio(v,t,()=>{chosen=null;render()});return}
   if(t[0]==="Tecniche video"){renderVideoTechnique(v,t,()=>{chosen=null;render()});return}
   if(adobeTools[t[1]]&&(t[0]==="Adobe"||t[1]==="Camera Raw")){
     renderAdobeStudio(v,t[1],()=>{chosen=null;render()});return
@@ -1669,7 +1861,7 @@ async function perform(t,settings={}){
         await adjustment("curves","PS · Burn",curve(100));await hideMask();break;
       case "effect": {
         const effect=settings.effect;
-        if(!["pioggia","polvere","luce"].includes(effect))throw Error("Risorsa non valida.");
+        if(!["pioggia","polvere","luce","fumo"].includes(effect))throw Error("Risorsa non valida.");
         const entry=await fs.getEntryWithUrl("plugin:/assets/"+effect+".png");
         const token=fs.createSessionToken(entry);
         await play([{_obj:"placeEvent",null:{_path:token,_kind:"local"},freeTransformCenterState:{_enum:"quadCenterState",_value:"QCSAverage"}}]);

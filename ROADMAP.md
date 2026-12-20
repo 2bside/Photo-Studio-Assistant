@@ -117,3 +117,8 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Attenuazione dei peli fini su livello separato.
 - Test simulati di selezione, opacità, errori e pulizia dei livelli.
 - Da verificare su fotografie reali in Photoshop.
+
+## 0.16.0 · Reel Studio
+
+- Aggiunti otto percorsi ispirati ai reel: dissolvenza a particelle, movimento, deformazione, scontorno, fumo, spalline, luce con maschera e tavolozza strumenti.
+- Da verificare su Photoshop i descrittori e la resa su immagini reali. La rimozione delle spalline e la deformazione richiedono intervento manuale.

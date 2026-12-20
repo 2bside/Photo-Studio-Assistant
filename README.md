@@ -225,3 +225,9 @@ La categoria **Tecniche video** raccoglie cinque strumenti guidati.
 La selezione è manuale. Occhi, luce e peli dispongono di anteprima su copia temporanea. Le tecniche sono interpretazioni degli obiettivi mostrati nei reel e possono differire dai passaggi esatti dei loro autori.
 
 Riferimenti visivi forniti dall’utente: [postura](https://www.instagram.com/reel/Dd5-KQPpbO5/), [occhi](https://www.instagram.com/reel/DeKkw2wR0wX/), [luce](https://www.instagram.com/reel/DfqBtL_x-9t/), [peli](https://www.instagram.com/reel/DfZBUoChM0h/), [mandibola](https://www.instagram.com/reel/Dg76zLlN5cw/).
+
+## 0.16.0 · Reel Studio
+
+Il gruppo **Reel studio** nella libreria contiene otto percorsi guidati. Dissolvi prepara soggetto e fondo nero, poi il filtro Scostamento inclinazione si applica dal menu di Photoshop. Sfocatura movimento offre angolo, distanza e anteprima. Figura prepara una copia avanzata da deformare. Ritaglio crea un documento separato con maschera. Fumo inserisce una texture originale regolabile. Spalline prepara un livello vuoto per Rimuovi. Luce prepara una curva con maschera da dipingere. La tavolozza attiva gli strumenti cercati.
+
+Le tecniche sono interpretazioni dei reel pubblici. Per movimento e figura l’effetto preciso è stato dedotto dalle immagini disponibili. I comandi e la resa richiedono collaudo in Photoshop. Il pacchetto CCX è confezionato localmente e va verificato nell’applicazione.
