@@ -109,3 +109,11 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Lingua delle spiegazioni indipendente dalla lingua Photoshop, selezionabile e salvata.
 - Schede richiudibili e procedura Beauty con strumenti di selezione e prelievo espliciti.
 - Test simulati per gruppi, lingue e interfaccia.
+
+## 0.15.0 · Tecniche video
+
+- Postura e mandibola con livello avanzato e guida ai comandi di deformazione.
+- Curve locali per ombre sotto gli occhi e luce drammatica.
+- Attenuazione dei peli fini su livello separato.
+- Test simulati di selezione, opacità, errori e pulizia dei livelli.
+- Da verificare su fotografie reali in Photoshop.

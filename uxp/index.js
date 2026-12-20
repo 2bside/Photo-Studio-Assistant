@@ -205,6 +205,29 @@ guideSpecs["Prospettiva"]=[["manualCopy",["layerMenu","duplicate"]],["perspectiv
 guideSpecs["Harmonize"]=[["copy"],["cloud"],["searchFeature"],["check"]];
 guideSpecs["Upscale"]=[["copy"],["cloud"],["searchFeature"],["check"]];
 
+Object.assign(menuWords,{
+  transformGroup:["Trasforma","Transform","Transformation","Transformieren","Transformar","Transformar"],
+  warp:["Altera","Warp","Déformation","Verformen","Deformar","Deformar"],
+  polygonLasso:["Lazo poligonale","Polygonal Lasso Tool","Lasso polygonal","Polygon-Lasso","Lazo poligonal","Laço poligonal"]
+});
+Object.assign(guidePhrases,{
+  videoSelect:["Attiva il lazo e contorna solo la zona da correggere. Regola il bordo morbido prima di creare il livello.","Activate the lasso and outline only the area to edit. Adjust edge softness before creating the layer.","Activez le lasso et délimitez la zone à corriger. Réglez le contour avant de créer le calque.","Aktivieren Sie das Lasso und markieren Sie den Bereich. Stellen Sie die weiche Kante ein.","Activa el lazo y rodea solo la zona a corregir. Ajusta el borde suave.","Ative o laço e contorne apenas a área a corrigir. Ajuste a borda suave."],
+  videoWarp:["Crea il livello avanzato. Apri il comando indicato, sposta poco i punti e conferma in Photoshop. Controlla lo sfondo ai bordi.","Create the smart layer. Open the indicated command, move points slightly and confirm in Photoshop. Check the background edges.","Créez le calque dynamique. Ouvrez la commande indiquée, déplacez légèrement les points et validez. Vérifiez le fond.","Erstellen Sie die Smartobjekt-Ebene. Öffnen Sie den Befehl, bewegen Sie Punkte leicht und bestätigen Sie. Prüfen Sie den Hintergrund.","Crea la capa inteligente. Abre el comando, mueve ligeramente los puntos y confirma en Photoshop. Revisa el fondo.","Crie a camada inteligente. Abra o comando, mova levemente os pontos e confirme no Photoshop. Confira o fundo."],
+  videoLight:["Scegli una piccola intensità. Controlla l’anteprima e conferma per creare una curva con maschera modificabile.","Choose a low strength. Check the preview and confirm to create an editable masked curve.","Choisissez une faible intensité. Vérifiez l’aperçu puis créez une courbe masquée modifiable.","Wählen Sie eine geringe Stärke. Prüfen Sie die Vorschau und bestätigen Sie die bearbeitbare Kurve.","Elige intensidad baja. Revisa la vista previa y confirma para crear una curva con máscara.","Escolha baixa intensidade. Confira a prévia e confirme para criar uma curva com máscara."],
+  videoHair:["Scegli un raggio piccolo per attenuare i peli fini. Controlla la texture al 100%. Per peli isolati usa il correttivo su un livello vuoto.","Choose a small radius to reduce fine hairs. Check texture at 100%. For isolated hairs use the healing brush on an empty layer.","Choisissez un petit rayon pour atténuer les poils fins. Vérifiez la texture à 100 %. Pour les poils isolés, utilisez le correcteur.","Wählen Sie einen kleinen Radius für feine Haare. Prüfen Sie die Textur bei 100 %. Einzelne Haare mit dem Reparaturpinsel entfernen.","Elige un radio pequeño para atenuar el vello fino. Revisa la textura al 100 %. Para pelos aislados usa el corrector.","Escolha um raio pequeno para suavizar pelos finos. Confira a textura a 100%. Para pelos isolados use o corretivo."]
+});
+Object.assign(guidePhrases,{
+  postureSelect:["Con il lazo contorna la parte della figura da riposizionare, includendo un margine di sfondo. Prepara il livello avanzato.","Lasso the part of the figure to reposition, including some background. Prepare the smart layer.","Délimitez la partie à déplacer avec un peu de fond. Préparez le calque dynamique.","Markieren Sie den zu bewegenden Körperbereich mit etwas Hintergrund. Erstellen Sie die Smartobjekt-Ebene.","Rodea la parte a mover incluyendo algo de fondo. Prepara la capa inteligente.","Contorne a parte a mover incluindo um pouco do fundo. Prepare a camada inteligente."],
+  jawSelect:["Con il lazo contorna mandibola e zona sotto il mento, lasciando margine. Prepara il livello avanzato.","Lasso the jaw and area under the chin, leaving a margin. Prepare the smart layer.","Délimitez la mâchoire et le dessous du menton avec une marge. Préparez le calque dynamique.","Markieren Sie Kiefer und Bereich unter dem Kinn mit Rand. Erstellen Sie die Smartobjekt-Ebene.","Rodea mandíbula y zona bajo el mentón dejando margen. Prepara la capa inteligente.","Contorne a mandíbula e a área sob o queixo com margem. Prepare a camada inteligente."],
+  eyeSelect:["Con il lazo contorna l’ombra sotto un occhio, evitando ciglia e bordo della palpebra. Ripeti sull’altro occhio.","Lasso the shadow below one eye, avoiding lashes and eyelid edges. Repeat for the other eye.","Délimitez l’ombre sous un œil en évitant les cils et le bord de la paupière. Répétez pour l’autre œil.","Markieren Sie den Schatten unter einem Auge ohne Wimpern und Lidrand. Wiederholen Sie es am anderen Auge.","Rodea la sombra bajo un ojo evitando pestañas y borde del párpado. Repite en el otro ojo.","Contorne a sombra sob um olho evitando cílios e borda da pálpebra. Repita no outro olho."],
+  lightSelect:["Attiva il lazo poligonale. Fai clic lungo il bordo della zona da illuminare o scurire e chiudi il contorno sul primo punto.","Activate the polygonal lasso. Click along the area to lighten or darken and close the outline at the first point.","Activez le lasso polygonal. Cliquez autour de la zone à éclaircir ou assombrir et fermez au premier point.","Aktivieren Sie das Polygon-Lasso. Klicken Sie entlang des Bereichs und schließen Sie am ersten Punkt.","Activa el lazo poligonal. Haz clic alrededor de la zona y cierra en el primer punto.","Ative o laço poligonal. Clique ao redor da área e feche no primeiro ponto."],
+  hairSelect:["Con il lazo seleziona una piccola zona di pelle con peli fini. Evita gioielli e bordi. Controlla la texture dopo il ritocco.","Lasso a small area of skin with fine hairs. Avoid jewelry and edges. Check texture after retouching.","Sélectionnez une petite zone de peau avec des poils fins. Évitez bijoux et bords. Vérifiez la texture.","Markieren Sie eine kleine Hautfläche mit feinen Haaren. Meiden Sie Schmuck und Kanten. Prüfen Sie die Textur.","Selecciona una pequeña zona de piel con vello fino. Evita joyas y bordes. Revisa la textura.","Selecione uma pequena área de pele com pelos finos. Evite joias e bordas. Confira a textura."]
+});
+guideSpecs["Postura · Marionetta"]=[["postureSelect",["toolbar","lasso"]],["videoWarp",["edit","puppet"]],["check"]];
+guideSpecs["Mandibola · Altera"]=[["jawSelect",["toolbar","lasso"]],["videoWarp",["edit","transformGroup","warp"]],["check"]];
+guideSpecs["Occhiaie · Luce locale"]=[["eyeSelect",["toolbar","lasso"]],["videoLight",["layerMenu","levels","curves"]],["check"]];
+guideSpecs["Luce drammatica"]=[["lightSelect",["toolbar","polygonLasso"]],["videoLight",["layerMenu","levels","curves"]],["check"]];
+guideSpecs["Peli fini · Pelle"]=[["hairSelect",["toolbar","lasso"]],["videoHair"],["check"]];
 function appendActionGuide(parent,name){
   const spec=guideSpecs[name];if(!spec)return;
   const card=el("div","action-guide");
@@ -257,7 +280,12 @@ const catalog = [
   ["Adobe","Neural Filters","Accedi ai filtri neurali disponibili.","guide","Apri Filtro > Filtri neurali. Scarica il filtro se richiesto e scegli un nuovo livello come output."],
   ["Adobe","Harmonize","Integra luce e colore in un composito.","guide","Se la tua versione lo supporta, seleziona il livello da integrare e cerca Harmonize nelle opzioni Adobe. Verifica il risultato."],
   ["Adobe","Generative Fill","Genera contenuto su una selezione.","guide","Seleziona l’area, scegli Riempimento generativo e verifica crediti e impostazioni prima di generare."],
-  ["Adobe","Upscale","Valuta l’ingrandimento della foto.","guide","Verifica se Generative Upscale è disponibile nella tua versione. Controlla crediti e dettagli della copia generata."]
+  ["Adobe","Upscale","Valuta l’ingrandimento della foto.","guide","Verifica se Generative Upscale è disponibile nella tua versione. Controlla crediti e dettagli della copia generata."],
+  ["Tecniche video","Postura · Marionetta","Prepara una copia locale per correggere la postura con Marionetta.","videoWarp",""],
+  ["Tecniche video","Mandibola · Altera","Prepara una copia locale per rifinire la linea mandibolare con Altera.","videoWarp",""],
+  ["Tecniche video","Occhiaie · Luce locale","Schiarisci delicatamente le ombre sotto gli occhi con una curva mascherata.","videoLight",""],
+  ["Tecniche video","Luce drammatica","Modella luci e ombre in una selezione poligonale.","videoLight",""],
+  ["Tecniche video","Peli fini · Pelle","Attenua i peli fini in una zona selezionata e controlla la texture.","videoHair",""]
 ];
 let page="Flussi", chosen=null, busy=false, activeGuideTool=null;
 const pages=["Flussi","Strumenti","Colore","Export"];
@@ -917,7 +945,7 @@ async function applyBeauty(target,settings,opacity){
   });
 }
 async function activateSelectionTool(toolId){
-  if(!["marqueeRectTool","lassoTool"].includes(toolId))throw Error("Strumento non valido.");
+  if(!["marqueeRectTool","lassoTool","polygonalLassoTool"].includes(toolId))throw Error("Strumento non valido.");
   doc();
   await modal("Attiva strumento di selezione",()=>play([{_obj:"select",_target:[{_ref:toolId}],_options:{dialogOptions:"silent"}}]));
   return "Strumento attivo. Disegna la selezione sulla foto.";
@@ -1246,11 +1274,126 @@ function renderDetailStudio(v,t,back){
   v.appendChild(button("Conferma dettaglio su copia",()=>runSafe(()=>detailCopy(options)),"primary"));
   v.appendChild(el("p","muted",guidePath(["filter","noise","reduce"])));
 }
+function selectionRGBA(pixels,components,mask,maskComponents,depth){
+  const max=depth===16?65535:255;
+  if(![8,16].includes(depth)||![3,4].includes(components)||maskComponents<1||
+    pixels.length%components||mask.length/maskComponents!==pixels.length/components)
+    throw Error("Formato pixel o selezione non supportato.");
+  const n=pixels.length/components,out=depth===16?new Uint16Array(n*4):new Uint8Array(n*4);
+  const maskMax=mask instanceof Uint16Array?65535:255;
+  for(let i=0;i<n;i++){
+    for(let c=0;c<3;c++)out[i*4+c]=pixels[i*components+c];
+    out[i*4+3]=Math.round((components===4?pixels[i*4+3]:max)*mask[i*maskComponents]/maskMax);
+  }
+  return out;
+}
+async function selectedCompositeLayer(d,name){
+  const depth=rgbDepth(d),b=d.selection.bounds;
+  if(!b)throw Error("Seleziona prima la zona.");
+  const box={left:Math.max(0,Math.floor(b.left)),top:Math.max(0,Math.floor(b.top)),
+    right:Math.min(Math.round(d.width),Math.ceil(b.right)),bottom:Math.min(Math.round(d.height),Math.ceil(b.bottom))};
+  if(box.right<=box.left||box.bottom<=box.top)throw Error("Selezione fuori dal documento.");
+  const layer=await d.createPixelLayer({name});
+  try{
+    for(let y=box.top;y<box.bottom;y+=512)for(let x=box.left;x<box.right;x+=512){
+      const bounds={left:x,top:y,right:Math.min(x+512,box.right),bottom:Math.min(y+512,box.bottom)};
+      const w=bounds.right-x,h=bounds.bottom-y;
+      let p,m,out;
+      try{
+        p=await imaging.getPixels({documentID:d.id,sourceBounds:bounds,colorSpace:"RGB",componentSize:depth});
+        m=await imaging.getSelection({documentID:d.id,sourceBounds:bounds});
+        if(p.imageData.width!==w||p.imageData.height!==h||m.imageData.width!==w||m.imageData.height!==h)
+          throw Error("Pixel mancanti nella zona. Riduci la selezione a una parte opaca.");
+        const pixels=await p.imageData.getData({chunky:true,fullRange:true});
+        const mask=await m.imageData.getData({chunky:true,fullRange:true});
+        const data=selectionRGBA(pixels,p.imageData.components,mask,m.imageData.components,depth);
+        out=await imaging.createImageDataFromBuffer(data,{width:w,height:h,components:4,colorSpace:"RGB",
+          colorProfile:p.imageData.colorProfile,fullRange:true});
+        await imaging.putPixels({documentID:d.id,layerID:layer.id,imageData:out,replace:false,targetBounds:{left:x,top:y}});
+      }finally{if(p)p.imageData.dispose();if(m)m.imageData.dispose();if(out)out.dispose()}
+    }
+    return layer;
+  }catch(e){try{await layer.delete()}catch(cleanupError){}throw e}
+}
+// Local retouching uses the user's selection and editable layers.
+async function videoRetouch(kind,options){
+  const d=doc(),feather=Number(options.feather),strength=Number(options.strength);
+  if(!["posture","jaw","eyes","light","hair"].includes(kind)||!Number.isFinite(feather)||feather<0||feather>100||
+    !Number.isFinite(strength)||strength<0||strength>100)throw Error("Impostazioni non valide.");
+  if(d.mode!==constants.DocumentMode.RGB)throw Error("Usa un documento RGB.");
+  await requireSelection(d);
+  const previous=layerIds(d);
+  return modal("Tecnica locale",async()=>{
+    let created=null;
+    try{
+      if(feather)await d.selection.feather(feather);
+      const bounds=d.selection.bounds;
+      if(!bounds)throw Error("La selezione è troppo piccola per la sfumatura.");
+      if(kind==="eyes"||kind==="light"){
+        const delta=24*(kind==="light"&&options.dark?-1:1);
+        await adjustment("curves",kind==="eyes"?"PS · Luce sotto occhi":"PS · Luce locale",curve(128+delta));
+        created=d.activeLayers[0];
+        if(!created||previous.has(created.id))throw Error("Curva non creata.");
+      }else{
+        created=await selectedCompositeLayer(d,"PS · "+({posture:"Postura",jaw:"Mandibola",hair:"Peli fini"}[kind]));
+        if(!created||previous.has(created.id))throw Error("Copia locale non riuscita.");
+        if(d.selection.bounds)await d.selection.deselect();
+        if(kind==="hair"){
+          const radius=Math.max(1,Math.min(5,Math.round(Number(options.radius)||1)));
+          await created.applyMedianNoise(radius);
+        }else{
+          await play([{_obj:"newPlacedLayer"}]);
+          created=d.activeLayers[0];
+        }
+      }
+      if(created&&kind!=="posture"&&kind!=="jaw")created.opacity=strength;
+      if(d.selection.bounds)await d.selection.deselect();
+      return kind==="posture"||kind==="jaw"?"Livello avanzato pronto. Apri il comando indicato e conferma la trasformazione in Photoshop.":"Livello creato. Controlla bordi e texture e regola l’opacità.";
+    }catch(e){
+      if(created&&!previous.has(created.id))try{await created.delete()}catch(cleanupError){}
+      throw e;
+    }
+  });
+}
+function renderVideoTechnique(v,t,back){
+  v.appendChild(button("← Strumenti",back,"back"));
+  section(v,t[1],"TECNICHE VIDEO");
+  const kind=({"Postura · Marionetta":"posture","Mandibola · Altera":"jaw","Occhiaie · Luce locale":"eyes",
+    "Luce drammatica":"light","Peli fini · Pelle":"hair"})[t[1]];
+  const warp=kind==="posture"||kind==="jaw",polygon=kind==="light";
+  const card=accordion(v,"1 · Seleziona la zona",true,"settings-fold").body;
+  const tool=polygon?"polygonalLassoTool":"lassoTool";
+  const help={posture:"postureSelect",jaw:"jawSelect",eyes:"eyeSelect",light:"lightSelect",hair:"hairSelect"}[kind];
+  card.appendChild(el("p","muted",guideText(help)));
+  card.appendChild(el("p","menu-path",guidePath(["toolbar",polygon?"polygonLasso":"lasso"])));
+  card.appendChild(button(polygon?"Attiva lazo poligonale":"Attiva lazo",()=>runSafe(()=>activateSelectionTool(tool)),"secondary"));
+  const settings={feather:12,strength:50,radius:1,dark:false};
+  const controls=accordion(v,"2 · Regola e conferma",true,"settings-fold").body;
+  let preview=()=>{};
+  function range(label,key,min,max){
+    const l=el("label","range-label",label+" · "+settings[key]),i=el("input");
+    i.type="range";i.min=String(min);i.max=String(max);i.value=String(settings[key]);
+    i.oninput=()=>{settings[key]=Number(i.value);l.textContent=label+" · "+i.value;if(!warp)preview()};
+    controls.appendChild(l);controls.appendChild(i);
+  }
+  range("Bordo morbido px","feather",0,100);
+  if(!warp)range("Opacità %","strength",0,100);
+  if(kind==="hair")range("Raggio mediana px","radius",1,5);
+  if(kind==="light"){
+    const label=el("label","","Scurisci la zona "),c=el("input");c.type="checkbox";
+    c.onchange=()=>{settings.dark=c.checked;preview()};label.appendChild(c);controls.appendChild(label);
+  }
+  if(warp)controls.appendChild(el("p","menu-path",guidePath(kind==="posture"?["edit","puppet"]:["edit","transformGroup","warp"])));
+  if(!warp)preview=attachPreview(controls,()=>({...settings,requireSelection:true}),values=>videoRetouch(kind,values));
+  controls.appendChild(button(warp?"Prepara livello avanzato":"Conferma ritocco",()=>runSafe(()=>videoRetouch(kind,{...settings})),"primary"));
+  if(warp)controls.appendChild(el("p","muted",guideText("videoWarp")));
+}
 function renderTool(v,t){
   const previous=activeGuideTool;activeGuideTool=t;
   try{return renderToolContent(v,t)}finally{activeGuideTool=previous}
 }
 function renderToolContent(v,t){
+  if(t[0]==="Tecniche video"){renderVideoTechnique(v,t,()=>{chosen=null;render()});return}
   if(adobeTools[t[1]]&&(t[0]==="Adobe"||t[1]==="Camera Raw")){
     renderAdobeStudio(v,t[1],()=>{chosen=null;render()});return
   }

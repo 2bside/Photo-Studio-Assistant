@@ -213,3 +213,15 @@ Applica la base automatica o prepara il gruppo da un flusso. Il gruppo prende il
 Le spiegazioni usano la lingua scelta in **Lingua delle spiegazioni**, con selezione automatica dalla locale del runtime di sistema e ripiego italiano. I percorsi e i nomi degli strumenti Photoshop seguono la lingua comunicata da UXP. Per lingue Photoshop non supportate viene usato l’inglese. La lingua delle spiegazioni è salvata nelle preferenze del plugin.
 
 Le schede dei flussi, delle categorie, delle guide e delle principali regolazioni si aprono e chiudono. In Beauty attiva la selezione rettangolare, trascina attorno alla zona e premi **Salva zona**. Attiva il lazo, traccia una piccola selezione su un colore interno alla zona e premi **Preleva colore**. Ripeti per altre tonalità, controlla l’anteprima e conferma la selezione.
+
+## Tecniche video · 0.15.0
+
+La categoria **Tecniche video** raccoglie cinque strumenti guidati.
+
+- Postura e mandibola preparano una copia locale come oggetto avanzato. Usa Marionetta o Altera nel menu indicato e conferma in Photoshop.
+- Occhiaie e luce drammatica creano curve locali con maschera. Per la luce usa il lazo poligonale e scegli se schiarire o scurire.
+- Peli fini attenua dettagli sottili con una mediana su un livello separato. Usa un raggio basso e verifica la texture al 100%. Per peli isolati è disponibile il correttivo nella libreria.
+
+La selezione è manuale. Occhi, luce e peli dispongono di anteprima su copia temporanea. Le tecniche sono interpretazioni degli obiettivi mostrati nei reel e possono differire dai passaggi esatti dei loro autori.
+
+Riferimenti visivi forniti dall’utente: [postura](https://www.instagram.com/reel/Dd5-KQPpbO5/), [occhi](https://www.instagram.com/reel/DeKkw2wR0wX/), [luce](https://www.instagram.com/reel/DfqBtL_x-9t/), [peli](https://www.instagram.com/reel/DfZBUoChM0h/), [mandibola](https://www.instagram.com/reel/Dg76zLlN5cw/).
