@@ -2,6 +2,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("n
 class Element {
   constructor(tag){this.tag=tag;this.children=[];this.style={};this.attrs={};this.value="";this.textContent="";this.scrollTop=0}
   setAttribute(k,v){this.attrs[k]=v}
+  getAttribute(k){return this.attrs[k]}
   appendChild(x){this.children.push(x);return x}
   set innerHTML(v){this.children=[]}
   get innerHTML(){return ""}
@@ -31,13 +32,15 @@ function byText(root,name){return find(root,n=>n.textContent===name)}
  search.value="Beauty Studio";search.oninput();
  find(roots.view,n=>n.className==="tool-row").onclick();
  assert.ok(byText(roots.view,"SELEZIONE ASSISTITA"));
+ const area=find(roots.view,n=>n.className==="accordion-toggle"&&n.children.some(c=>c.textContent==="1 · Delimita la zona"));
+ assert.equal(area.attrs["aria-expanded"],"true");area.onclick();assert.equal(area.attrs["aria-expanded"],"false");area.onclick();
  const activate=byText(roots.view,"Attiva · Selezione rettangolare");
  await find(roots.view,n=>n.children.includes(activate)).onclick();
  assert.equal(tool,"marqueeRectTool");
  assert.match(roots.status.textContent,/Strumento attivo/);
  const lasso=byText(roots.view,"Attiva · Lazo");
  await find(roots.view,n=>n.children.includes(lasso)).onclick();assert.equal(tool,"lassoTool");
- await byText(roots.view,"1 · Memorizza area").onclick();
+ await byText(roots.view,"Salva zona").onclick();
  assert.match(roots.status.textContent,/selezione/i);
  let finish;
  ctx.pending=()=>new Promise(resolve=>{finish=resolve});

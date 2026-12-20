@@ -205,3 +205,16 @@ button:disabled { opacity:.5; cursor:default }
 .preview-card strong { color:var(--accent); font-size:13px }
 .preview-card p { margin:5px 0; overflow-wrap:anywhere }
 .preview-card button { margin:3px 4px 3px 0 }
+
+.accordion { border:1px solid var(--line); background:var(--surface); border-radius:8px; margin:6px 0; overflow:hidden }
+.accordion-toggle { display:block; width:100%; text-align:left; border:0; border-radius:0; background:transparent; padding:8px; color:var(--text); font-weight:600 }
+.accordion-marker { display:inline-block; width:18px; color:var(--accent); font-weight:700 }
+.accordion-body { padding:0 9px 9px }
+.guide-fold { background:#283831; border-color:#40574a }
+.guide-fold .action-guide { margin:0; border:0; padding:3px 0 }
+.beauty-fold { background:#28312d; border-color:#40574a }
+.flow-indicator { color:var(--accent); font-size:11px; padding:4px 8px; background:#283831; overflow-wrap:anywhere }
+.flow-indicator button { margin-left:5px }
+.panel-footer label { display:block; margin-top:8px }
+.language-toggle { margin:4px 0; width:100%; text-align:left }
+#languageSettings { background:var(--surface); border-radius:8px; padding:8px; margin:4px 0 }

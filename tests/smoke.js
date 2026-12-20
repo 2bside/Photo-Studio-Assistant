@@ -18,7 +18,7 @@ const commands=[];
 const doc={
   id:1,title:"Test.psd",width:1200,height:1800,selection:{bounds:{left:1,top:1,right:100,bottom:100}},
   createPixelLayer:async o=>({name:o.name}),
-  createLayerGroup:async o=>({name:o.name})
+  layers:[],createLayerGroup:async o=>({id:42,name:o.name,layers:[]})
 };
 const photoshop={
   app:{documents:[doc],activeDocument:doc},

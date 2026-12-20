@@ -102,3 +102,10 @@ Usare copie di ritratti con diverse tonalità di pelle, capelli complessi, manic
 - Anteprima della selezione Beauty con tolleranza e bordo.
 - Test simulati di aggiornamento, annullamento, errore e cambio documento.
 - Da verificare in Photoshop su foto reali e selezioni complesse.
+
+## 0.14.0 · Gruppi e guida pratica
+
+- Gruppo nominato per flusso e raccolta dei nuovi livelli sul documento attivo.
+- Lingua delle spiegazioni indipendente dalla lingua Photoshop, selezionabile e salvata.
+- Schede richiudibili e procedura Beauty con strumenti di selezione e prelievo espliciti.
+- Test simulati per gruppi, lingue e interfaccia.

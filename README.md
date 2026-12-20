@@ -205,3 +205,11 @@ Aggiorna pannello rilegge nome e dimensioni del documento attivo. Spostando i cu
 Per la selezione Beauty, memorizza l’area e aggiungi campioni prima di regolare tolleranza e bordo. La selezione di anteprima appare nella copia. Conferma selezione la calcola sul documento originale. Se Photoshop non conserva una selezione nella copia, il pannello segnala il limite e permette la conferma diretta.
 
 Le copie grandi possono richiedere tempo e memoria. Il comportamento di duplicazione, selezione e attivazione delle schede va verificato in Photoshop.
+
+## Gruppi, lingua e schede · 0.14.0
+
+Applica la base automatica o prepara il gruppo da un flusso. Il gruppo prende il nome del flusso e i nuovi livelli delle operazioni successive sullo stesso documento vengono raccolti nel gruppo attivo. Termina dal pannello per interrompere il raggruppamento. Le operazioni che creano un documento separato mantengono il proprio risultato nella nuova scheda.
+
+Le spiegazioni usano la lingua scelta in **Lingua delle spiegazioni**, con selezione automatica dalla locale del runtime di sistema e ripiego italiano. I percorsi e i nomi degli strumenti Photoshop seguono la lingua comunicata da UXP. Per lingue Photoshop non supportate viene usato l’inglese. La lingua delle spiegazioni è salvata nelle preferenze del plugin.
+
+Le schede dei flussi, delle categorie, delle guide e delle principali regolazioni si aprono e chiudono. In Beauty attiva la selezione rettangolare, trascina attorno alla zona e premi **Salva zona**. Attiva il lazo, traccia una piccola selezione su un colore interno alla zona e premi **Preleva colore**. Ripeti per altre tonalità, controlla l’anteprima e conferma la selezione.

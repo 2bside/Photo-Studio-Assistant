@@ -7,14 +7,19 @@
     <div class="masthead">
       <div class="brand-mark">PS</div>
       <div class="brand-block"><div class="brand">Photo Studio</div><div class="sub">ASSISTANT</div></div>
-      <div class="version">0.13.0</div>
+      <div class="version">0.14.0</div>
     </div>
     <div class="document"><div id="doc">Verifica documento…</div><div id="docMeta"></div></div>
     <div id="nav" aria-label="Sezioni"></div>
   </div>
   <div id="panelScroll" class="panel-scroll" tabindex="0">
+    <button id="languageToggle" class="quiet language-toggle" aria-expanded="false">Lingua delle spiegazioni</button>
+    <div id="languageSettings" style="display:none"><label for="guideLanguage">Scegli la lingua della guida</label>
+      <select id="guideLanguage"><option value="auto">Automatica · sistema</option><option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="pt">Português</option></select></div>
+    <div id="flowIndicator" class="flow-indicator" style="display:none"><span id="flowIndicatorName"></span><button id="endFlow" class="quiet">Termina</button></div>
     <div id="view"></div>
-    <div class="panel-footer"><button id="refresh" class="quiet">Aggiorna pannello</button><button id="scrollTop" class="quiet">↑ Torna in alto</button></div>
+    <div class="panel-footer">
+      <button id="refresh" class="quiet">Aggiorna pannello</button><button id="scrollTop" class="quiet">↑ Torna in alto</button></div>
   </div>
   <div id="status" role="status" aria-live="polite" style="display:none"></div>
 </div>

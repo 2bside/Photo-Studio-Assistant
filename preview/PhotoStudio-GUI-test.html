@@ -207,6 +207,19 @@ button:disabled { opacity:.5; cursor:default }
 .preview-card strong { color:var(--accent); font-size:13px }
 .preview-card p { margin:5px 0; overflow-wrap:anywhere }
 .preview-card button { margin:3px 4px 3px 0 }
+
+.accordion { border:1px solid var(--line); background:var(--surface); border-radius:8px; margin:6px 0; overflow:hidden }
+.accordion-toggle { display:block; width:100%; text-align:left; border:0; border-radius:0; background:transparent; padding:8px; color:var(--text); font-weight:600 }
+.accordion-marker { display:inline-block; width:18px; color:var(--accent); font-weight:700 }
+.accordion-body { padding:0 9px 9px }
+.guide-fold { background:#283831; border-color:#40574a }
+.guide-fold .action-guide { margin:0; border:0; padding:3px 0 }
+.beauty-fold { background:#28312d; border-color:#40574a }
+.flow-indicator { color:var(--accent); font-size:11px; padding:4px 8px; background:#283831; overflow-wrap:anywhere }
+.flow-indicator button { margin-left:5px }
+.panel-footer label { display:block; margin-top:8px }
+.language-toggle { margin:4px 0; width:100%; text-align:left }
+#languageSettings { background:var(--surface); border-radius:8px; padding:8px; margin:4px 0 }
 </style></head>
 <body><div style="background:#503d20;color:#fff;padding:3px 8px;font:11px system-ui">Anteprima · Photoshop simulato</div>
 <div id="panelShell">
@@ -214,14 +227,19 @@ button:disabled { opacity:.5; cursor:default }
     <div class="masthead">
       <div class="brand-mark">PS</div>
       <div class="brand-block"><div class="brand">Photo Studio</div><div class="sub">ASSISTANT</div></div>
-      <div class="version">0.13.0</div>
+      <div class="version">0.14.0</div>
     </div>
     <div class="document"><div id="doc">Verifica documento…</div><div id="docMeta"></div></div>
     <div id="nav" aria-label="Sezioni"></div>
   </div>
   <div id="panelScroll" class="panel-scroll" tabindex="0">
+    <button id="languageToggle" class="quiet language-toggle" aria-expanded="false">Lingua delle spiegazioni</button>
+    <div id="languageSettings" style="display:none"><label for="guideLanguage">Scegli la lingua della guida</label>
+      <select id="guideLanguage"><option value="auto">Automatica · sistema</option><option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="pt">Português</option></select></div>
+    <div id="flowIndicator" class="flow-indicator" style="display:none"><span id="flowIndicatorName"></span><button id="endFlow" class="quiet">Termina</button></div>
     <div id="view"></div>
-    <div class="panel-footer"><button id="refresh" class="quiet">Aggiorna pannello</button><button id="scrollTop" class="quiet">↑ Torna in alto</button></div>
+    <div class="panel-footer">
+      <button id="refresh" class="quiet">Aggiorna pannello</button><button id="scrollTop" class="quiet">↑ Torna in alto</button></div>
   </div>
   <div id="status" role="status" aria-live="polite" style="display:none"></div>
 </div>
@@ -237,7 +255,7 @@ const {app, core, action, constants, imaging} = require("photoshop");
 const uxp = require("uxp");
 const fs = uxp.storage.localFileSystem;
 const $ = id => document.getElementById(id);
-// Photoshop's host locale controls the guide language and menu labels.
+// Guide language and Photoshop command language are independent.
 const guideLanguages=["it","en","fr","de","es","pt"];
 const guideLanguageNames=["Italiano","English","Français","Deutsch","Español","Português"];
 function guideLanguage(locale){
@@ -245,7 +263,31 @@ function guideLanguage(locale){
   return {index:guideLanguages.includes(code)?guideLanguages.indexOf(code):1,
     supported:guideLanguages.includes(code),locale:String(locale||"—")};
 }
-const guideLocale=guideLanguage(uxp.host&&uxp.host.uiLocale);
+function systemGuideLocale(){
+  try{return Intl.DateTimeFormat().resolvedOptions().locale||"it"}catch(e){return "it"}
+}
+const menuLocale=guideLanguage(uxp.host&&uxp.host.uiLocale);
+let guidePreference="auto";
+let guideLocale=guideLanguage(systemGuideLocale());
+if(!guideLocale.supported)guideLocale=guideLanguage("it");
+function setGuideLanguage(value){
+  guidePreference=guideLanguages.includes(value)?value:"auto";
+  const locale=guideLanguage(guidePreference==="auto"?systemGuideLocale():guidePreference);
+  guideLocale=locale.supported?locale:guideLanguage("it");
+}
+async function loadGuideLanguage(){
+  try{
+    const folder=await fs.getDataFolder(),files=await folder.getEntries(),file=files.find(f=>f.name==="guide-language.json");
+    if(file)setGuideLanguage(JSON.parse(await file.read()).language);
+  }catch(e){}
+}
+async function saveGuideLanguage(value){
+  setGuideLanguage(value);
+  try{
+    const folder=await fs.getDataFolder(),file=await folder.createFile("guide-language.json",{overwrite:true});
+    await file.write(JSON.stringify({language:guidePreference}));
+  }catch(e){status("Lingua aggiornata per questa sessione. Preferenza non salvata.",true)}
+}
 const menuWords={
   window:["Finestra","Window","Fenêtre","Fenster","Ventana","Janela"],
   layers:["Livelli","Layers","Calques","Ebenen","Capas","Camadas"],
@@ -295,7 +337,7 @@ const menuWords={
 const guidePhrases={
   source:["Apri la foto e seleziona il livello da usare.","Open the photo and select the layer to use.","Ouvrez la photo et sélectionnez le calque.","Öffnen Sie das Foto und wählen Sie die Ebene.","Abre la foto y selecciona la capa.","Abra a foto e selecione a camada."],
   area:["Delimita la zona sulla foto, lasciando un piccolo margine.","Outline the area in the photo, leaving a small margin.","Délimitez la zone avec une petite marge.","Markieren Sie den Bereich mit etwas Rand.","Delimita la zona dejando un pequeño margen.","Delimite a área deixando uma pequena margem."],
-  sample:["Seleziona un piccolo campione del colore e premi Aggiungi campione. Ripeti per altre tonalità.","Select a small color sample and press Aggiungi campione. Repeat for other tones.","Sélectionnez un petit échantillon et appuyez sur Aggiungi campione. Répétez pour les autres tons.","Wählen Sie eine kleine Farbprobe und drücken Sie Aggiungi campione. Wiederholen Sie dies für weitere Töne.","Selecciona una pequeña muestra y pulsa Aggiungi campione. Repite para otros tonos.","Selecione uma pequena amostra e pressione Aggiungi campione. Repita para outros tons."],
+  sample:["Attiva il lazo. Sulla foto disegna una piccola selezione del colore da ritoccare, dentro la zona salvata. Premi Preleva colore. Ripeti per altre tonalità.","Activate the lasso. Draw a small selection of the color inside the saved area. Press Preleva colore. Repeat for other tones.","Activez le lasso. Tracez une petite sélection de couleur dans la zone enregistrée. Appuyez sur Preleva colore. Répétez pour les autres tons.","Aktivieren Sie das Lasso. Markieren Sie im gespeicherten Bereich eine kleine Farbfläche. Drücken Sie Preleva colore. Wiederholen Sie dies für weitere Töne.","Activa el lazo. Dibuja una selección pequeña del color dentro de la zona guardada. Pulsa Preleva colore. Repite para otros tonos.","Ative o laço. Desenhe uma pequena seleção da cor dentro da área salva. Pressione Preleva colore. Repita para outros tons."],
   beauty:["Dopo i campioni premi Conferma selezione. Controlla i bordi prima di applicare.","After sampling, press Conferma selezione. Check edges before applying.","Après les échantillons, appuyez sur Conferma selezione. Vérifiez les bords.","Drücken Sie nach den Farbproben Conferma selezione. Prüfen Sie die Ränder.","Tras muestrear, pulsa Conferma selezione. Revisa los bordes.","Após as amostras, pressione Conferma selezione. Verifique as bordas."],
   adjust:["Regola i valori nel pannello e premi il pulsante di applicazione.","Adjust the panel values and press its apply button.","Réglez les valeurs du panneau puis lancez l’application.","Passen Sie die Werte an und starten Sie die Anwendung.","Ajusta los valores del panel y pulsa aplicar.","Ajuste os valores do painel e pressione aplicar."],
   check:["Controlla il risultato al 100% e regola l’opacità del livello se necessario.","Inspect at 100% and adjust layer opacity if needed.","Vérifiez à 100 % et ajustez l’opacité du calque si nécessaire.","Prüfen Sie bei 100 % und ändern Sie bei Bedarf die Ebenendeckkraft.","Revisa al 100 % y ajusta la opacidad de la capa si hace falta.","Confira a 100% e ajuste a opacidade da camada se necessário."],
@@ -320,8 +362,16 @@ const guidePhrases={
   cloud:["Verifica disponibilità, connessione e crediti prima di avviare funzioni generative.","Check availability, connection and credits before running generative features.","Vérifiez disponibilité, connexion et crédits avant les fonctions génératives.","Prüfen Sie Verfügbarkeit, Verbindung und Guthaben vor generativen Funktionen.","Comprueba disponibilidad, conexión y créditos antes de usar funciones generativas.","Confira disponibilidade, conexão e créditos antes de usar funções generativas."],
   workspace:["Disponi i pannelli desiderati, poi salva l’area di lavoro con un nome.","Arrange the panels, then save the workspace with a name.","Disposez les panneaux puis enregistrez l’espace de travail sous un nom.","Ordnen Sie die Panels an und speichern Sie den Arbeitsbereich unter einem Namen.","Organiza los paneles y guarda el espacio de trabajo con un nombre.","Organize os painéis e salve o espaço de trabalho com um nome."]
 };
+guidePhrases.toleranceHelp=[
+  "Aumenta la tolleranza per includere più tonalità. Il bordo morbido sfuma la selezione.",
+  "Increase tolerance to include more tones. Softness feathers the selection.",
+  "Augmentez la tolérance pour inclure plus de tons. Le contour progressif adoucit la sélection.",
+  "Erhöhen Sie die Toleranz für mehr Farbtöne. Weiche Kanten federn die Auswahl ab.",
+  "Aumenta la tolerancia para incluir más tonos. El borde suave difumina la selección.",
+  "Aumente a tolerância para incluir mais tons. A borda suave suaviza a seleção."
+];
 function guideText(key){return (guidePhrases[key]||[])[guideLocale.index]||key}
-function guidePath(keys){return keys.map(k=>(menuWords[k]||[])[guideLocale.index]||k).join(" › ")}
+function guidePath(keys){return keys.map(k=>(menuWords[k]||[])[menuLocale.index]||k).join(" › ")}
 
 Object.assign(menuWords,{
   layerMenu:["Livello","Layer","Calque","Ebene","Capa","Camada"],
@@ -399,7 +449,7 @@ const guideSpecs={
   "Batch Export":[["export"],["report"]]
 };
 Object.assign(guidePhrases,{
-  memorize:["Dopo aver delimitato la zona, premi Memorizza area prima di campionare.","After outlining the area, press Memorizza area before sampling.","Après avoir délimité la zone, appuyez sur Memorizza area avant l’échantillonnage.","Drücken Sie nach dem Markieren Memorizza area vor der Farbaufnahme.","Tras delimitar la zona, pulsa Memorizza area antes de muestrear.","Após delimitar a área, pressione Memorizza area antes de amostrar."],
+  memorize:["Attiva la selezione rettangolare. Trascina un rettangolo attorno alla zona sulla foto, poi premi Salva zona. Il rettangolo limita la ricerca del colore.","Activate rectangular selection. Drag a rectangle around the area, then press Salva zona. It limits the color search.","Activez la sélection rectangulaire. Tracez un rectangle autour de la zone puis appuyez sur Salva zona.","Aktivieren Sie die rechteckige Auswahl. Ziehen Sie ein Rechteck um den Bereich und drücken Sie Salva zona.","Activa la selección rectangular. Arrastra un rectángulo alrededor de la zona y pulsa Salva zona.","Ative a seleção retangular. Arraste um retângulo ao redor da área e pressione Salva zona."],
   manualCopy:["Duplica il livello su cui lavorare e seleziona la copia.","Duplicate the layer and select the copy.","Dupliquez le calque et sélectionnez la copie.","Duplizieren Sie die Ebene und wählen Sie die Kopie.","Duplica la capa y selecciona la copia.","Duplique a camada e selecione a cópia."],
   searchFeature:["Cerca la funzione nella ricerca di Photoshop. Verifica che sia disponibile nella tua versione.","Search for the feature in Photoshop. Check availability in your version.","Recherchez la fonction dans Photoshop. Vérifiez sa disponibilité dans votre version.","Suchen Sie die Funktion in Photoshop und prüfen Sie die Verfügbarkeit.","Busca la función en Photoshop y comprueba su disponibilidad.","Procure a função no Photoshop e confira a disponibilidade."]
 });
@@ -412,15 +462,16 @@ function appendActionGuide(parent,name){
   const spec=guideSpecs[name];if(!spec)return;
   const card=el("div","action-guide");
   const lang=guideLocale.supported?guideLanguageNames[guideLocale.index]:"English · "+guideLocale.locale;
-  card.appendChild(el("div","eyebrow","GUIDA · PS "+lang));
-  card.appendChild(el("p","muted","Segui i passaggi in ordine. I percorsi sotto i passaggi indicano le voci di Photoshop. I pulsanti del pannello restano in italiano."));
+  card.appendChild(el("div","eyebrow","GUIDA · "+lang));
+  card.appendChild(el("p","muted","Comandi Photoshop · "+(menuLocale.supported?guideLanguageNames[menuLocale.index]:"inglese di riserva")));
   spec.forEach(([phrase,path],i)=>{
     const row=el("div","action-guide-step");
     row.appendChild(el("strong","",String(i+1)+". "+guideText(phrase)));
     if(path)row.appendChild(el("div","menu-path",guidePath(path)));
     card.appendChild(row);
   });
-  parent.appendChild(card);
+  const fold=accordion(parent,"Guida passo passo",false,"guide-fold");
+  fold.body.appendChild(card);
 }
 
 const catalog = [
@@ -477,8 +528,66 @@ function status(message,error=false){
   box.style.display=message?"block":"none";
   $("panelScroll").style.bottom=message?"72px":"0px";
 }
+let activeFlowGroup=null;
+function walkLayers(layers,visit){
+  for(const layer of Array.from(layers||[])){
+    visit(layer);
+    if(layer.layers)walkLayers(layer.layers,visit);
+  }
+}
+function layerIds(d){
+  const ids=new Set();walkLayers(d.layers,l=>ids.add(l.id));return ids;
+}
+function layerById(d,id){
+  let found=null;walkLayers(d.layers,l=>{if(l.id===id)found=l});return found;
+}
+function currentFlowGroup(d){
+  if(!activeFlowGroup||activeFlowGroup.docId!==d.id)return null;
+  return layerById(d,activeFlowGroup.groupId);
+}
+async function ensureFlowGroup(name){
+  if(!Object.prototype.hasOwnProperty.call(flows,name))throw Error("Flusso non disponibile.");
+  const d=doc();
+  if(activeFlowGroup&&activeFlowGroup.name===name&&currentFlowGroup(d))return currentFlowGroup(d);
+  const group=await modal("Gruppo · "+name,async()=>{
+    const created=await d.createLayerGroup({name:"PS · "+name});
+    const top=Array.from(d.layers||[])[0];
+    if(created&&top&&top.id!==created.id)await created.move(top,constants.ElementPlacement.PLACEBEFORE);
+    return created;
+  });
+  if(!group||group.id==null)throw Error("Photoshop non ha creato il gruppo.");
+  activeFlowGroup={docId:d.id,groupId:group.id,name};
+  return group;
+}
+async function collectFlowLayers(d,group,previous){
+  if(!group||!app.documents.length||app.activeDocument.id!==d.id)return;
+  const roots=[];
+  function collect(layers){
+    for(const l of Array.from(layers||[])){
+      if(l.id===group.id)continue;
+      if(!previous.has(l.id)){roots.push(l);continue}
+      if(l.layers)collect(l.layers);
+    }
+  }
+  collect(d.layers);
+  if(!roots.length)return;
+  await modal("Raggruppa livelli del flusso",async()=>{
+    for(const layer of roots)await layer.move(group,constants.ElementPlacement.PLACEINSIDE);
+  });
+}
+async function withFlowGroup(name,fn){
+  const d=doc(),group=await ensureFlowGroup(name),previous=layerIds(d);
+  try{return await fn()}finally{await collectFlowLayers(d,group,previous)}
+}
 function refresh(){
   const name=$("doc"),meta=$("docMeta");
+  const indicator=document.getElementById("flowIndicator");
+  if(indicator){
+    const show=app.documents.length&&currentFlowGroup(app.activeDocument);
+    indicator.style.display=show?"block":"none";
+    const label=document.getElementById("flowIndicatorName");
+    if(label)label.textContent=show?"Gruppo attivo · "+activeFlowGroup.name:"";
+  }
   if(!app.documents.length){name.textContent="Nessun documento aperto";meta.textContent="";return}
   const d=app.activeDocument,title=String(d.title);
   name.textContent="●  "+(title.length>22?title.slice(0,19)+"…":title);
@@ -587,6 +696,19 @@ function icon(name,cls="ui-icon"){
   const size=cls==="chevron"?12:16;
   i.src=previewIcons[name]||"";i.alt="";i.width=size;i.height=size;return i;
 }
+function accordion(parent,title,initial=false,cls=""){
+  const wrap=el("div","accordion "+cls),body=el("div","accordion-body");
+  let open=initial;
+  const toggle=button("",()=>setOpen(!open),"accordion-toggle");
+  const marker=el("span","accordion-marker"),label=el("span","",title);
+  toggle.appendChild(marker);toggle.appendChild(label);
+  function setOpen(value){
+    open=value;body.style.display=open?"block":"none";
+    marker.textContent=open?"−":"+";toggle.setAttribute("aria-expanded",String(open));
+  }
+  setOpen(initial);wrap.appendChild(toggle);wrap.appendChild(body);parent.appendChild(wrap);
+  return {body,setOpen,toggle};
+}
 function interactiveRow(fn,cls){
   const n=el("div",cls);
   n.setAttribute("role","button");n.setAttribute("tabindex","0");
@@ -639,13 +761,9 @@ function render(){
     v.appendChild(el("p","intro","Scegli un percorso per la tua sessione."));
     const grid=el("div","flow-grid");v.appendChild(grid);
     Object.keys(flows).forEach(name=>{
-      const b=interactiveRow(()=>{selectedFlow=name;render()},"flow-row");
-      b.appendChild(icon(flowIcons[name],"flow-icon"));
-      const label=el("div","flow-label");
-      label.appendChild(el("span","tile-title",name));
-      label.appendChild(el("span","tile-meta",flows[name].length+" passaggi"));
-      b.appendChild(label);b.appendChild(icon("chevron","chevron"));
-      grid.appendChild(b);
+      const fold=accordion(grid,name+" · "+flows[name].length+" passaggi",false,"flow-fold");
+      fold.body.appendChild(el("p","muted",flows[name].join(" · ")));
+      fold.body.appendChild(button("Apri flusso",()=>{selectedFlow=name;render()},"secondary"));
     });return;
   }
   if(page==="Colore"){
@@ -662,9 +780,8 @@ function render(){
     [...new Set(catalog.map(t=>t[0]))].forEach(group=>{
       const items=catalog.filter(t=>t[0]===group&&(t[1]+" "+t[2]).toLowerCase().includes(q));
       if(!items.length)return;
-      const head=el("div","group-head");head.appendChild(icon(groupIcons[group]||"tools"));
-      head.appendChild(el("span","",group));list.appendChild(head);
-      items.forEach(t=>list.appendChild(rowTool(t)));
+      const fold=accordion(list,group+" · "+items.length,!!q,"tool-fold");
+      items.forEach(t=>fold.body.appendChild(rowTool(t)));
     });
     if(!list.children.length)list.appendChild(el("p","muted","Nessun risultato."));
   }
@@ -674,16 +791,14 @@ function renderFlow(v,name){
   v.appendChild(button("← Tutti i flussi",()=>{selectedFlow=null;render()},"back"));
   v.appendChild(icon(flowIcons[name],"tile-icon"));
   section(v,name,"FLUSSO");
-  const actions=el("div","action-panel");
-  actions.appendChild(el("h2","","Prepara il lavoro"));
+  const actions=accordion(v,"Prepara il lavoro",true,"settings-fold").body;
   if(name!=="Prodotto / e-commerce"){
     actions.appendChild(el("p","muted","Crea regolazioni colore modificabili e, dove previsto, maschere Dodge & Burn."));
     actions.appendChild(button("Applica base automatica",()=>runSafe(()=>applyFlowBase(name)),"primary"));
   }else{
-    actions.appendChild(button("Crea copia catalogo bianca",()=>runSafe(()=>productCopy("Bianco")),"primary"));
+    actions.appendChild(button("Crea copia catalogo bianca",()=>runSafe(()=>productCopy("Bianco",name)),"primary"));
   }
-  actions.appendChild(button("Prepara gruppi e livelli vuoti",()=>runSafe(()=>prepareFlow(name)),"secondary"));
-  v.appendChild(actions);
+  actions.appendChild(button("Prepara gruppo e livelli vuoti",()=>runSafe(()=>prepareFlow(name)),"secondary"));
   v.appendChild(el("div","group-head","Passaggi del flusso"));
   flows[name].forEach(t=>{
     const item=catalog.find(x=>x[1]===t);
@@ -719,9 +834,7 @@ function gradeCurveData(look,strength,zones){
   }));
 }
 let lastGrade=null,lastCheck=null,skinLast=null;
-function findLayer(d,id){
-  return Array.from(d.layers).find(l=>l.id===id)||null;
-}
+function findLayer(d,id){return layerById(d,id)}
 function trackedLayer(record){
   if(!record||!app.documents.length||app.activeDocument.id!==record.docId)return null;
   try{return findLayer(app.activeDocument,record.layerId)}catch(e){return null}
@@ -820,8 +933,7 @@ function takePreset(kind){
   const data=pendingPreset.data;pendingPreset=null;return data;
 }
 function presetControls(parent,kind,read,apply){
-  const card=el("div","card");parent.appendChild(card);
-  card.appendChild(el("h2","","Preset personali"));
+  const card=accordion(parent,"Preset personali",false,"settings-fold").body;
   card.appendChild(el("p","muted","Salva e richiama le impostazioni sul dispositivo."));
   if(!presetReady){card.appendChild(el("p","muted",presetError?"Archivio non disponibile · "+presetError:"Caricamento archivio…"));return}
   const name=el("input");name.placeholder="Nome del preset";card.appendChild(name);
@@ -850,8 +962,7 @@ function renderColorStudio(v,back){
   section(v,"Color Studio","COLORE");
   v.appendChild(el("p","intro","Grading su curve RGB per ombre, mezzitoni e luci."));
   const settings=takePreset("Colore")||{look:"Editoriale",strength:65,shadows:0,mids:0,highlights:0};
-  const card=el("div","card");v.appendChild(card);
-  card.appendChild(el("h2","","Look"));
+  const card=accordion(v,"Look e regolazioni",true,"settings-fold").body;
   const look=el("select");Object.keys(gradeLooks).forEach(n=>{
     const o=el("option","",n);o.value=n;look.appendChild(o);
   });look.value=settings.look;look.onchange=()=>{settings.look=look.value;preview()};card.appendChild(look);
@@ -1080,41 +1191,33 @@ function renderBeautyStudio(v,tool,back){
     const select=el("select");
     Object.keys(beautyLooks).forEach(n=>{const o=el("option","",n);o.value=n;select.appendChild(o)});
     select.value=target;select.onchange=()=>{
-      target=select.value;settings={...beautyLooks[target]};beautySession=null;redraw();
+      discardPreview().catch(e=>status(String(e.message||e),true));target=select.value;settings={...beautyLooks[target]};beautySession=null;redraw();
     };card.appendChild(select);
     const session=beautySession&&app.documents.length&&beautySession.docId===app.activeDocument.id?beautySession:null;
-    const steps=el("div","guide");
-    steps.appendChild(el("div","eyebrow","SELEZIONE ASSISTITA"));
-    function guideStep(ico,title,description,toolId){
-      const row=el("div","selection-step");
-      row.appendChild(icon(ico));
-      const content=el("div","selection-step-content");
-      content.appendChild(el("strong","",title));
-      content.appendChild(el("p","muted",description));
-      if(toolId){
-        const label=toolId==="marqueeRectTool"?"Selezione rettangolare":"Lazo";
-        const activate=button("",()=>runSafe(()=>activateSelectionTool(toolId)),"quiet selection-tool-button");
-        activate.appendChild(icon(ico));activate.appendChild(el("span","","Attiva · "+label));
-        content.appendChild(activate);
-      }
-      row.appendChild(content);steps.appendChild(row);
+    body.appendChild(el("div","eyebrow","SELEZIONE ASSISTITA"));
+    const area=accordion(body,"1 · Delimita la zona",!session,"beauty-fold");
+    const samples=accordion(body,"2 · Preleva i colori",!!session&&!session.samples.length,"beauty-fold");
+    const result=accordion(body,"3 · Controlla la selezione",!!session&&!!session.samples.length,"beauty-fold");
+    function selectionTool(parent,ico,label,id,key){
+      parent.appendChild(el("p","muted",guidePath(["toolbar",key])));
+      const activate=button("",()=>runSafe(()=>activateSelectionTool(id)),"quiet selection-tool-button");
+      activate.appendChild(icon(ico));activate.appendChild(el("span","","Attiva · "+label));parent.appendChild(activate);
     }
-    guideStep("marquee","1 · Seleziona l’area",guideText("area")+" "+guideText("memorize"), "marqueeRectTool");
-    guideStep("lasso","2 · Campiona il colore",guideText("sample"), "lassoTool");
-    guideStep("mask","3 · Controlla i bordi",guideText("beauty")+" · "+guidePath(["refine"]));
-    body.appendChild(steps);
-    const actions=el("div","card");body.appendChild(actions);
-    const stateLabel=el("p","muted",session?"Area memorizzata · "+session.samples.length+" / 8 campioni"+(session.ready?" · selezione pronta":""):"Area non memorizzata");
-    actions.appendChild(stateLabel);
+    function step(parent,label,fn,cls){
+      parent.appendChild(button(label,()=>runSafe(async()=>{const msg=await fn();redraw();return msg}),cls));
+    }
+    area.body.appendChild(el("p","muted",guideText("memorize")));
+    selectionTool(area.body,"marquee","Selezione rettangolare","marqueeRectTool","marquee");
+    step(area.body,"Salva zona",beginBeautyArea,"secondary");
+    samples.body.appendChild(el("p","muted",guideText("sample")));
+    selectionTool(samples.body,"lasso","Lazo","lassoTool","lasso");
+    step(samples.body,"Preleva colore",addBeautySample,"secondary");
+    samples.body.appendChild(el("p","muted",session?session.samples.length+" / 8 colori prelevati":"Prima salva la zona nel passaggio 1."));
+    const actions=result.body;
+    actions.appendChild(el("p","muted",guideText("toleranceHelp")));
     function invalidate(){
-      if(beautySession&&beautySession.ready){
-        beautySession.ready=false;
-        stateLabel.textContent="Impostazioni cambiate · ricalcola o conferma la selezione.";
-      }
+      if(beautySession&&beautySession.ready)beautySession.ready=false;
     }
-    function step(label,fn,cls){actions.appendChild(button(label,()=>runSafe(async()=>{const msg=await fn();redraw();return msg}),cls))}
-    step("1 · Memorizza area",beginBeautyArea,"secondary");
-    step("2 · Aggiungi campione",addBeautySample,"secondary");
     let preview=()=>{},selectionPreview=()=>{};
     function range(parent,label,key,min,max,start,change){
       const l=el("label","range-label",label+" · "+start),i=el("input");
@@ -1125,14 +1228,13 @@ function renderBeautyStudio(v,tool,back){
     range(actions,"Tolleranza colore","tolerance",1,100,settings.tolerance,n=>{settings.tolerance=n;invalidate()});
     range(actions,"Bordo morbido","softness",0,100,softness,n=>{softness=n;invalidate()});
     selectionPreview=attachPreview(actions,()=>{
-      if(!beautySession||!beautySession.samples.length)throw Error("Memorizza l’area e aggiungi almeno un campione.");
+      if(!beautySession||!beautySession.samples.length)throw Error("Salva la zona e preleva almeno un colore.");
       return {state:{box:{...beautySession.box},samples:beautySession.samples.map(x=>[...x]),ready:false},
         tolerance:settings.tolerance,softness};
     },(values,copy)=>modal("Anteprima selezione Beauty",()=>buildBeautySelectionInModal(values.tolerance,values.softness,{...values.state,docId:copy.id})));
-    step("3 · Conferma selezione",()=>buildBeautySelection(settings.tolerance,softness),"primary");
-    step("Usa selezione manuale",()=>{const d=doc();selectionBox(d);beautySession={docId:d.id,box:selectionBox(d),samples:[],ready:true};return "Selezione manuale pronta."},"quiet");
-    const adjust=el("div","card");body.appendChild(adjust);
-    adjust.appendChild(el("h2","","Regolazione"));
+    step(actions,"Conferma selezione",()=>buildBeautySelection(settings.tolerance,softness),"primary");
+    step(actions,"Usa selezione manuale",()=>{const d=doc();selectionBox(d);beautySession={docId:d.id,box:selectionBox(d),samples:[],ready:true};return "Selezione manuale pronta."},"quiet");
+    const adjust=accordion(body,"Regolazione colore",true,"settings-fold").body;
     function setting(label,key,min,max){range(adjust,label,key,min,max,settings[key],n=>{settings[key]=n})}
     const label=el("label","","Colore uniforme "),check=el("input");
     check.type="checkbox";check.checked=settings.colorize;check.style.width="auto";
@@ -1221,7 +1323,7 @@ function renderShapeStudio(v,t,back){
   section(v,t[1],"FORMA E PULIZIA");
   v.appendChild(el("p","intro",t[2]));
   const legs=t[1]==="Allungamento gambe";
-  const c=el("div","card");v.appendChild(c);
+  const c=accordion(v,"Impostazioni forma",true,"settings-fold").body;
   let percent=5,feather=20,preview=()=>{};
   if(legs){
     function range(label,min,max,value,change){
@@ -1382,7 +1484,7 @@ function renderDetailStudio(v,t,back){
   v.appendChild(button("← Strumenti",back,"back"));section(v,"Detail Studio","DETTAGLIO");
   v.appendChild(el("p","intro","Prepara una copia composita e applica nitidezza su un livello separato."));
   v.appendChild(el("div","guide","Valuta la foto al 100%. La nitidezza può migliorare il contrasto dei bordi. Un fuori fuoco forte può essere irrecuperabile."));
-  const c=el("div","card");v.appendChild(c);
+  const c=accordion(v,"Regolazioni dettaglio",true,"settings-fold").body;
   const options={amount:80,radius:1,threshold:3,median:0};
   let preview=()=>{};
   function range(label,key,min,max,step){
@@ -1477,14 +1579,13 @@ function renderToolContent(v,t){
   }))));
 }
 async function prepareFlow(name){
-  const d=doc();
-  return modal("Prepara "+name,async()=>{
-    const layers=[];
-    for(const item of flows[name].filter(x=>x!=="Export")){
-      layers.push(await d.createPixelLayer({name:"PS · "+item}));
-    }
-    await d.createLayerGroup({name:"PS · "+name,fromLayers:layers});
-    return "Gruppo di lavoro preparato. Apri gli strumenti per applicare le regolazioni.";
+  return withFlowGroup(name,async()=>{
+    const d=doc();
+    await modal("Prepara "+name,async()=>{
+      for(const item of flows[name].filter(x=>x!=="Export"))
+        await d.createPixelLayer({name:"PS · "+item});
+    });
+    return "Livelli vuoti inseriti nel gruppo "+name+".";
   });
 }
 async function frequencyCopy(source,radius,existing=false){
@@ -1569,11 +1670,13 @@ async function applyFlowBase(name){
     "Fashion editoriale":{grade:"Editoriale",mid:0}
   };
   const p=presets[name];if(!p)throw Error("Flusso non disponibile.");
-  await perform(["Colore","Color grading","", "curves"],p);
-  if(p.dodge)await perform(["Pelle","Dodge & Burn","", "dodge"]);
-  return "Base applicata su livelli modificabili. Verifica il colore e dipingi sulle maschere Dodge & Burn se presenti.";
+  return withFlowGroup(name,async()=>{
+    await perform(["Colore","Color grading","", "curves"],p);
+    if(p.dodge)await perform(["Pelle","Dodge & Burn","", "dodge"]);
+    return "Base applicata nel gruppo "+name+". Verifica colore e maschere.";
+  });
 }
-async function productCopy(background){
+async function productCopy(background,flowName=null){
   const source=doc();
   const level=({"Bianco":255,"Grigio chiaro":235,"Grigio neutro":180})[background]||255;
   return modal("Crea copia catalogo",async()=>{
@@ -1591,6 +1694,12 @@ async function productCopy(background){
       await play([{_obj:"make",_target:[{_ref:"contentLayer"}],using:{_obj:"contentLayer",name:"PS · Fondale",type:{_obj:"solidColorLayer",color:{_obj:"RGBColor",red:level,green:level,blue:level}}}}]);
       const fill=copy.layers[0];
       fill.move(cutout,constants.ElementPlacement.PLACEAFTER);
+      if(flowName){
+        if(!Object.prototype.hasOwnProperty.call(flows,flowName))throw Error("Flusso non valido.");
+        const group=await copy.createLayerGroup({name:"PS · "+flowName,fromLayers:[cutout,fill]});
+        if(!group||group.id==null)throw Error("Gruppo catalogo non creato.");
+        activeFlowGroup={docId:copy.id,groupId:group.id,name:flowName};
+      }
       return "Copia catalogo creata. Controlla la maschera e salva il nuovo documento.";
     }catch(e){
       if(copy)await copy.closeWithoutSaving();
@@ -1611,7 +1720,13 @@ async function runSafe(fn){
     await discardPreview();
     if(sourceId&&(!app.documents.length||app.activeDocument.id!==sourceId))
       throw Error("Seleziona il documento originale prima di confermare.");
-    const msg=await fn();status(msg||"Operazione completata. Verifica il risultato in Photoshop.");}
+    const d=app.documents.length?app.activeDocument:null,group=d?currentFlowGroup(d):null;
+    const previous=group?layerIds(d):null;
+    let msg;
+    try{msg=await fn()}finally{
+      if(group&&currentFlowGroup(d)?.id===group.id)await collectFlowLayers(d,group,previous);
+    }
+    status(msg||"Operazione completata. Verifica il risultato in Photoshop.");}
   catch(e){status(String(e.message||e),true)}
   finally{clearTimeout(reminder);busy=false;refresh()}
 }
@@ -1802,7 +1917,7 @@ let batchState=null,lastBatchReport=[],batchRecovery={failedJobs:[],folder:null}
 function renderExport(v){
   section(v,"Batch Export","OUTPUT");
   v.appendChild(el("p","muted","Esporta copie dei documenti aperti in una o più varianti."));
-  const c=el("div","card");v.appendChild(c);
+  const c=accordion(v,"Risorsa e regolazioni",true,"settings-fold").body;
   function select(label,values){c.appendChild(el("label","",label));const s=el("select");
     values.forEach(x=>{const o=el("option","",x);o.value=x;s.appendChild(o)});s.value=values[0];c.appendChild(s);return s}
   function input(label,value,type){c.appendChild(el("label","",label));const i=el("input");i.type=type||"text";i.value=value;c.appendChild(i);return i}
@@ -1877,11 +1992,26 @@ function renderExport(v){
   }),"primary"));
   v.appendChild(progress);v.appendChild(progressLabel);v.appendChild(stop);v.appendChild(retry);v.appendChild(report);showReport();
 }
+const languageToggle=document.getElementById("languageToggle"),languageSettings=document.getElementById("languageSettings");
+if(languageToggle&&languageSettings)languageToggle.onclick=()=>{
+  const open=languageToggle.getAttribute("aria-expanded")!=="true";
+  languageToggle.setAttribute("aria-expanded",String(open));languageSettings.style.display=open?"block":"none";
+};
+const guideSelect=document.getElementById("guideLanguage");
+if(guideSelect){
+  guideSelect.value=guidePreference;
+  guideSelect.onchange=async()=>{await saveGuideLanguage(guideSelect.value);render()};
+}
+const endFlow=document.getElementById("endFlow");
+if(endFlow)endFlow.onclick=()=>{activeFlowGroup=null;refresh();status("Gruppo terminato. I livelli restano in Photoshop.")};
 $("scrollTop").onclick=()=>{$("panelScroll").scrollTop=0};
 $("refresh").onclick=()=>{if(page==="Export"&&!busy)render();else refresh();status("Documento aggiornato.")};
 render();
 
-loadPresets().then(()=>{if(!busy)render()});
+Promise.all([loadPresets(),loadGuideLanguage()]).then(()=>{
+  if(guideSelect)guideSelect.value=guidePreference;
+  if(!busy)render();
+});
 require("uxp").entrypoints.setup({panels:{photoStudio:{show(){refresh()}}}});
 </script>
 </body>
